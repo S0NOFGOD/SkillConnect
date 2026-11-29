@@ -75,6 +75,10 @@ function goToServices() {
     location.href = "../worker-services/index.html";
 }
 
+function goToDashboard() {
+    location.href = "../worker-dashboard/index.html";
+}
+
 /* INITIALIZE PAGE */
 
 async function initializePage() {
@@ -214,7 +218,7 @@ function displayReviews(reviews) {
                     dateElement.textContent = date.toLocaleDateString(undefined, {
                         day: "numeric", month: "short", year: "numeric"
                     });
-                    item.appendChild(dateElement);
+                    item.append(dateElement);
                 }
             }
 
@@ -222,7 +226,6 @@ function displayReviews(reviews) {
         });
     }
 
-    // Three returned reviews means more reviews may exist.
     $("serviceSeeMoreReviews").hidden = total < 3;
 }
 
@@ -432,6 +435,18 @@ async function updateService() {
         const data = await readResponse(response);
 
         if (response.status === 401) return showAuthenticationError();
+
+        if (response.status === 403) {
+            showNotification(
+                "error",
+                "Profile Verification Required",
+                data.message || "Your profile verification has expired or is not active. Please verify your profile before updating your service.",
+                "Continue",
+                goToDashboard
+            );
+            return;
+        }
+
         if (!response.ok) throw new Error(data.message || "Unable to update this service.");
 
         showNotification("success", "Service Updated",

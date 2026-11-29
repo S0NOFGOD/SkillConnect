@@ -486,6 +486,34 @@ async function updateWorkerService(req, res) {
 
         if (!workerId) return;
 
+        // Check profile verification before validation.
+
+        const worker = await Worker.findById(workerId);
+
+        if (!worker) {
+            return res.status(404).json({
+                success: false,
+                message: "Worker account could not be found."
+            });
+        }
+
+        const profileVerificationExpires =
+            worker.profileVerificationExpires;
+
+        if (
+            !profileVerificationExpires ||
+            !Number.isFinite(
+                new Date(profileVerificationExpires).getTime()
+            ) ||
+            new Date(profileVerificationExpires).getTime() <= Date.now()
+        ) {
+            return res.status(403).json({
+                success: false,
+                message:
+                    "Please verify your profile and try again."
+            });
+        }
+
         // Process portfolio uploads.
 
         processUpdateUpload(req, res, workerId);
