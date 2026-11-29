@@ -261,7 +261,7 @@ async function updateProfile(req,res){
         if(!Number.isFinite(verificationExpiryTime)||verificationExpiryTime<=Date.now()){
             return res.status(403).json({
                 success:false,
-                message:"Your profile verification has expired or is not active. Please verify your profile before updating your profile."
+                message:"Please verify your profile before updating your profile."
             });
         }
 
