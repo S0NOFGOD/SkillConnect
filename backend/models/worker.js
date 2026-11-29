@@ -168,89 +168,92 @@ const workerSchema = new mongoose.Schema({
         trim: true
     }],
 
-    services: [{
-        id: {
-            type: Number,
-            required: true
-        },
-
-        skill: {
-            type: String,
-            trim: true,
-            required: true
-        },
-
-        experience: {
-            type: String,
-            trim: true,
-            default: null
-        },
-
-        description: {
-            type: String,
-            trim: true,
-            default: null
-        },
-
-        portfolios: [{
-            type: String,
-            trim: true
-        }],
-
-        date: {
-            type: Date,
-            default: Date.now
-        },
-
-        ratingAndReview: [{
-            clientId: {
-                type: mongoose.Schema.Types.ObjectId,
-                ref: "Client",
-                required: true
-            },
-
-            fullName: {
-                type: String,
-                trim: true,
-                required: true
-            },
-
-            rating: {
+    services: {
+        type: [{
+            id: {
                 type: Number,
-                required: true,
-                min: 1,
-                max: 5
+                required: true
             },
 
-            review: {
+            skill: {
                 type: String,
                 trim: true,
-                default: ""
+                required: true
             },
+
+            experience: {
+                type: String,
+                trim: true,
+                default: null
+            },
+
+            description: {
+                type: String,
+                trim: true,
+                default: null
+            },
+
+            portfolios: [{
+                type: String,
+                trim: true
+            }],
 
             date: {
                 type: Date,
                 default: Date.now
+            },
+
+            ratingAndReview: [{
+                clientId: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: "Client",
+                    required: true
+                },
+
+                fullName: {
+                    type: String,
+                    trim: true,
+                    required: true
+                },
+
+                rating: {
+                    type: Number,
+                    required: true,
+                    min: 1,
+                    max: 5
+                },
+
+                review: {
+                    type: String,
+                    trim: true,
+                    default: ""
+                },
+
+                date: {
+                    type: Date,
+                    default: Date.now
+                }
+            }],
+
+            serviceCountDown: {
+                type: Date,
+                default: null
+            },
+
+            adminApproval: {
+                type: String,
+                enum: ["Under Review", "approved", "rejected"],
+                default: "Under Review"
+            },
+
+            adminResponse: {
+                type: String,
+                trim: true,
+                default: "Your service is currently under review. It may take up to 24 hours for an admin update."
             }
         }],
-
-        serviceCountDown: {
-            type: Date,
-            default: null
-        },
-
-        adminApproval: {
-            type: String,
-            enum: ["Under Review", "approved", "rejected"],
-            default: "Under Review"
-        },
-
-        adminResponse: {
-            type: String,
-            trim: true,
-            default: "Your service is currently under review. It may take up to 24 hours for an admin update."
-        }
-    }],
+        default: null
+    },
 
     profileCompleted: {
         type: Boolean,

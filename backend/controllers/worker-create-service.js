@@ -517,53 +517,68 @@ async function createWorkerService(req, res) {
         }
 
 
-        /* I. CHECK PROFILE VERIFICATION */
+        /* I. CHECK TOTAL NUMBER OF SERVICES */
 
-        const profileVerificationExpires =
-            worker.profileVerificationExpires;
+        const services = Array.isArray(worker.services)
+            ? worker.services
+            : [];
 
-        if (
-            !profileVerificationExpires ||
-            !Number.isFinite(
-                new Date(profileVerificationExpires).getTime()
-            ) ||
-            new Date(profileVerificationExpires).getTime() <= Date.now()
-        ) {
-            return sendError(
-                res,
-                403,
-                "Please verify your profile and try again."
-            );
+        const totalServices = services.length;
+
+
+        /*
+           FIRST SERVICE:
+           If services is null or empty,
+           skip profile verification and duplicate checks.
+        */
+
+        if (totalServices > 0) {
+
+            /* CHECK PROFILE VERIFICATION */
+
+            const profileVerificationExpires =
+                worker.profileVerificationExpires;
+
+            if (
+                !profileVerificationExpires ||
+                !Number.isFinite(
+                    new Date(profileVerificationExpires).getTime()
+                ) ||
+                new Date(profileVerificationExpires).getTime() <= Date.now()
+            ) {
+                return sendError(
+                    res,
+                    403,
+                    "Please verify your profile and try again."
+                );
+            }
+
+
+            /* CHECK DUPLICATE SERVICE */
+
+            const skillAlreadyExists =
+                services.some(service =>
+                    service &&
+                    typeof service.skill === "string" &&
+                    service.skill.trim().toLowerCase() === skill.toLowerCase()
+                );
+
+            if (skillAlreadyExists) {
+                return sendError(
+                    res,
+                    400,
+                    `You already have a service for ${skill}.`
+                );
+            }
         }
 
 
-        /* J. CHECK DUPLICATE SERVICE */
-
-        const skillAlreadyExists =
-            Array.isArray(worker.services) &&
-            worker.services.some(service =>
-                typeof service.skill === "string" &&
-                service.skill.trim().toLowerCase() === skill.toLowerCase()
-            );
-
-        if (skillAlreadyExists) {
-            return sendError(
-                res,
-                400,
-                `You already have a service for ${skill}.`
-            );
-        }
-
-
-        /* K. GENERATE SERVICE ID */
+        /* J. GENERATE SERVICE ID */
 
         let nextServiceId = 1;
 
-        if (
-            Array.isArray(worker.services) &&
-            worker.services.length
-        ) {
-            const highestServiceId = worker.services.reduce(
+        if (services.length) {
+            const highestServiceId = services.reduce(
                 (highest, service) => {
                     const id = Number(service.id);
 
@@ -578,7 +593,7 @@ async function createWorkerService(req, res) {
         }
 
 
-        /* L. COMPRESS ALL THREE PORTFOLIOS FIRST */
+        /* K. COMPRESS ALL THREE PORTFOLIOS FIRST */
 
         const compressedImages = [];
         const compressionFailures = [];
@@ -623,7 +638,7 @@ async function createWorkerService(req, res) {
         }
 
 
-        /* M. UPLOAD ALL THREE TO CLOUDINARY */
+        /* L. UPLOAD ALL THREE TO CLOUDINARY */
 
         const portfolioPublicIds = [];
 
@@ -648,7 +663,7 @@ async function createWorkerService(req, res) {
         }
 
 
-        /* N. PREPARE SERVICE DATA */
+        /* M. PREPARE SERVICE DATA */
 
         const now = new Date();
 
@@ -659,15 +674,12 @@ async function createWorkerService(req, res) {
             description,
             portfolios: portfolioPublicIds,
             date: now,
-            serviceCountDown: new Date(
-                now.getTime() + 30 * 24 * 60 * 60 * 1000
-            ),
             adminApproval: "Under Review",
             adminResponse: "It may take up to 24 hours for admin update"
         };
 
 
-        /* O. SAVE SERVICE AND WORKER SKILL */
+        /* N. SAVE SERVICE AND WORKER SKILL */
 
         worker.services.push(newService);
 
@@ -687,7 +699,7 @@ async function createWorkerService(req, res) {
         await worker.save();
 
 
-        /* P. SUCCESS RESPONSE */
+        /* O. SUCCESS RESPONSE */
 
         return res.status(201).json({
             success: true,
