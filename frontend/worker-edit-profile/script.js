@@ -119,8 +119,24 @@ function redirectToAuthentication(){
     window.location.href="../worker-authentication/index.html";
 }
 
+function redirectToDashboard(){
+    window.location.href="../worker-dashboard/index.html";
+}
+
 function showAuthenticationError(message="Your login session has expired. Please log in again."){
     showModal({type:"error",title:"Authentication Required",message,icon:"!",onClose:redirectToAuthentication});
+}
+
+function showProfileVerificationError(message="Your profile verification has expired or is not active. Please verify your profile before updating your profile."){
+    showModal({
+        type:"error",
+        title:"Profile Verification Required",
+        message,
+        icon:"!",
+        onClose:redirectToDashboard
+    });
+
+    notificationCancelButton.hidden=true;
 }
 
 function handleUnauthorized(){
@@ -388,6 +404,16 @@ async function updateProfile(){
             isUpdatingProfile=false;
             setUpdateLoading(false);
             handleUnauthorized();
+            return;
+        }
+
+        if(response.status===403){
+            showProfileVerificationError(
+                getBackendMessage(
+                    data,
+                    "Your profile verification has expired or is not active. Please verify your profile before updating your profile."
+                )
+            );
             return;
         }
 

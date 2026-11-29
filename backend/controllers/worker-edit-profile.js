@@ -251,6 +251,20 @@ async function updateProfile(req,res){
             });
         }
 
+        /* CHECK PROFILE VERIFICATION BEFORE VALIDATION */
+
+        const verificationExpires=worker.profileVerificationExpires;
+        const verificationExpiryTime=verificationExpires
+            ?new Date(verificationExpires).getTime()
+            :NaN;
+
+        if(!Number.isFinite(verificationExpiryTime)||verificationExpiryTime<=Date.now()){
+            return res.status(403).json({
+                success:false,
+                message:"Your profile verification has expired or is not active. Please verify your profile before updating your profile."
+            });
+        }
+
         /* PROCESS MULTIPART REQUEST */
 
         try{
