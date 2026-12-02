@@ -150,20 +150,25 @@ nav{
     display:flex;
     align-items:center;
     flex-wrap:wrap;
-    gap:7px;
+    gap:9px;
 }
 
 .worker-skill{
     color:var(--blue-light);
     font-size:15px;
     font-weight:600;
-    margin-bottom:6px;
+    margin-bottom:0;
+}
+
+.worker-divider{
+    color:var(--muted);
+    font-size:13px;
 }
 
 .worker-verification{
     font-size:13px;
     font-weight:600;
-    margin-bottom:6px;
+    margin-bottom:0;
 }
 
 .worker-verification.unverified{
