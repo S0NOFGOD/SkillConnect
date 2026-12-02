@@ -155,29 +155,32 @@ function validatePortfolioFiles(files) {
         };
     }
 
+    const errors = [];
+
     for (let index = 0; index < files.length; index++) {
         const file = files[index];
+        const number = index + 1;
 
         if (!file || !Buffer.isBuffer(file.buffer)) {
-            return {
-                valid: false,
-                message: `Portfolio image ${index + 1} could not be processed.`
-            };
+            errors.push(number);
+            continue;
         }
 
         if (!ALLOWED_IMAGE_TYPES.has(file.mimetype)) {
-            return {
-                valid: false,
-                message: `Portfolio image ${index + 1} must be a JPG, PNG, or WebP image.`
-            };
+            errors.push(number);
+            continue;
         }
 
         if (file.size > MAX_PORTFOLIO_IMAGE_SIZE) {
-            return {
-                valid: false,
-                message: `Portfolio image ${index + 1} must be 10 MB or smaller.`
-            };
+            errors.push(number);
         }
+    }
+
+    if (errors.length) {
+        return {
+            valid: false,
+            message: portfolioProcessingMessage(errors)
+        };
     }
 
     return { valid: true };
@@ -501,7 +504,27 @@ async function createWorkerService(req, res) {
                     !ALLOWED_IMAGE_FORMATS.has(metadata.format)
                 ) {
                     invalidPortfolios.push(index + 1);
+                    continue;
                 }
+
+                /*
+                   Force Sharp to decode the actual image pixels.
+                   Metadata alone does not guarantee full image integrity.
+                */
+
+                await sharp(
+                    portfolioFiles[index].buffer,
+                    {
+                        limitInputPixels: 40000000,
+                        sequentialRead: true
+                    }
+                )
+                    .rotate()
+                    .jpeg({
+                        quality: 80,
+                        mozjpeg: true
+                    })
+                    .toBuffer();
 
             } catch (error) {
                 invalidPortfolios.push(index + 1);
@@ -742,7 +765,7 @@ async function createWorkerService(req, res) {
                 return sendError(
                     res,
                     400,
-                    "Each portfolio image must be 10 MB or smaller."
+                    "One of your portfolio images exceeds the 10 MB limit. Please check each image and try again."
                 );
             }
 

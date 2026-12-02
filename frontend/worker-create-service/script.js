@@ -437,26 +437,37 @@ async function validatePortfolioPhotos() {
         { input: portfolioPhoto3, number: 3 }
     ];
 
+    const errors = [];
+
     for (const item of portfolioItems) {
         const file = item.input?.files?.[0];
 
         if (!file) {
-            return {
-                valid: false,
-                message: `Please select portfolio photo ${item.number}.`
-            };
+            errors.push(`Please select portfolio photo ${item.number}.`);
+            continue;
         }
 
         const formatSizeResult = validatePortfolioImage(file, item.number);
 
-        if (!formatSizeResult.valid) return formatSizeResult;
+        if (!formatSizeResult.valid) {
+            errors.push(formatSizeResult.message);
+            continue;
+        }
 
-        const integrityResult = await validateImageIntegrity(file, item.number);
+        const integrityResult = await validateImageIntegrity(
+            file,
+            item.number
+        );
 
-        if (!integrityResult.valid) return integrityResult;
+        if (!integrityResult.valid) {
+            errors.push(integrityResult.message);
+        }
     }
 
-    return { valid: true };
+    return {
+        valid: errors.length === 0,
+        message: errors.join("\n")
+    };
 }
 
 function validateDescription() {
