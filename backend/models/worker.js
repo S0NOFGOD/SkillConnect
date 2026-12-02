@@ -58,7 +58,6 @@ const workerSchema = new mongoose.Schema({
             default: 0,
             min: 0
         },
-
         coolDownUntil: {
             type: Date,
             default: null
@@ -83,7 +82,6 @@ const workerSchema = new mongoose.Schema({
             default: 0,
             min: 0
         },
-
         coolDownUntil: {
             type: Date,
             default: null
@@ -118,35 +116,29 @@ const workerSchema = new mongoose.Schema({
             type: String,
             required: true
         },
-
         amount: {
             type: Number,
             required: true
         },
-
         currency: {
             type: String,
             enum: ["NGN"],
             required: true
         },
-
         status: {
             type: String,
             enum: ["pending", "success", "failed"],
             default: "pending",
             required: true
         },
-
         paidAt: {
             type: Date,
             default: null
         },
-
         authorizationUrl: {
             type: String,
             default: null
         },
-
         createdAt: {
             type: Date,
             default: Date.now
@@ -174,85 +166,72 @@ const workerSchema = new mongoose.Schema({
                 type: Number,
                 required: true
             },
-
             skill: {
                 type: String,
                 trim: true,
                 required: true
             },
-
             experience: {
                 type: String,
                 trim: true,
                 default: null
             },
-
             description: {
                 type: String,
                 trim: true,
                 default: null
             },
-
             portfolios: [{
                 type: String,
                 trim: true
             }],
-
             date: {
                 type: Date,
                 default: Date.now
             },
-
             ratingAndReview: [{
                 clientId: {
                     type: mongoose.Schema.Types.ObjectId,
                     ref: "Client",
                     required: true
                 },
-
                 fullName: {
                     type: String,
                     trim: true,
                     required: true
                 },
-
                 rating: {
                     type: Number,
                     required: true,
                     min: 1,
                     max: 5
                 },
-
                 review: {
                     type: String,
                     trim: true,
                     default: ""
                 },
-
                 date: {
                     type: Date,
                     default: Date.now
                 }
             }],
-
             serviceCountDown: {
                 type: Date,
                 default: null
             },
-
             adminApproval: {
                 type: String,
                 enum: ["Under Review", "approved", "rejected"],
                 default: "Under Review"
             },
-
             adminResponse: {
                 type: String,
                 trim: true,
                 default: "Your service is currently under review. It may take up to 24 hours for an admin update."
             }
         }],
-        default: null
+        default: []
     },
 
     profileCompleted: {
@@ -267,7 +246,6 @@ const workerSchema = new mongoose.Schema({
             ref: "Client",
             required: true
         },
-
         date: {
             type: Date,
             default: Date.now
@@ -309,7 +287,6 @@ const workerSchema = new mongoose.Schema({
             default: 0,
             min: 0
         },
-
         coolDownUntil: {
             type: Date,
             default: null

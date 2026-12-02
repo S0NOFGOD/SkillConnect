@@ -9,7 +9,6 @@ const sharp = require("sharp");
 const Worker = require("../models/worker");
 const { v2: cloudinary } = require("cloudinary");
 const multer = require("multer");
-
 const { authenticateWorker } = require("./worker-authentication");
 
 
@@ -36,62 +35,30 @@ const MAX_IMAGE_DIMENSION = 1600;
 const MAX_COMPRESSION_ATTEMPTS = 20;
 
 const ALLOWED_IMAGE_TYPES = new Set([
-    "image/jpeg",
-    "image/png",
-    "image/webp"
+    "image/jpeg", "image/png", "image/webp"
 ]);
 
 const ALLOWED_IMAGE_FORMATS = new Set([
-    "jpeg",
-    "png",
-    "webp"
+    "jpeg", "png", "webp"
 ]);
 
 const LOCAL_SKILLS = [
-    "Swimming Instructor",
-    "Barber",
-    "Hairdresser",
-    "Makeup Artist",
-    "Tailor",
-    "Bricklayer",
-    "Plumber",
-    "Electrician",
-    "Painter",
-    "Welder",
-    "Carpenter",
-    "Cleaner",
-    "Laundry Service",
-    "Mechanic",
-    "Auto Electrician",
-    "Phone Repair",
-    "Computer Repair",
-    "Graphic Designer",
-    "Web Developer",
-    "Photographer",
-    "Videographer",
-    "Caterer",
-    "Baker",
-    "Cook",
-    "Event Planner",
-    "Interior Decorator",
-    "AC Technician",
-    "Generator Repair",
-    "POP Installer",
-    "Tiler",
-    "Furniture Maker",
-    "Driver",
-    "Tutor",
-    "Fitness Trainer",
-    "Other"
+    "Swimming Instructor", "Barber", "Hairdresser",
+    "Makeup Artist", "Tailor", "Bricklayer", "Plumber",
+    "Electrician", "Painter", "Welder", "Carpenter",
+    "Cleaner", "Laundry Service", "Mechanic",
+    "Auto Electrician", "Phone Repair", "Computer Repair",
+    "Graphic Designer", "Web Developer", "Photographer",
+    "Videographer", "Caterer", "Baker", "Cook",
+    "Event Planner", "Interior Decorator", "AC Technician",
+    "Generator Repair", "POP Installer", "Tiler",
+    "Furniture Maker", "Driver", "Tutor",
+    "Fitness Trainer", "Other"
 ];
 
 const EXPERIENCE_OPTIONS = [
-    "Less than 1 year",
-    "1 year",
-    "2 years",
-    "3 years",
-    "4 years",
-    "5 years+"
+    "Less than 1 year", "1 year", "2 years",
+    "3 years", "4 years", "5 years+"
 ];
 
 
@@ -100,35 +67,22 @@ const EXPERIENCE_OPTIONS = [
 ========================================================= */
 
 function sendError(res, status, message) {
-    return res.status(status).json({
-        success: false,
-        message
-    });
+    return res.status(status).json({ success: false, message });
 }
 
 function portfolioProcessingMessage(numbers) {
-    const uniqueNumbers = [...new Set(numbers)].sort(
-        (a, b) => a - b
-    );
+    const uniqueNumbers = [...new Set(numbers)].sort((a, b) => a - b);
+    const names = uniqueNumbers.map(number => `portfolio ${number}`);
 
-    const names = uniqueNumbers.map(
-        number => `portfolio ${number}`
-    );
+    const portfolioNames = names.length === 1
+        ? names[0]
+        : names.length === 2
+            ? `${names[0]} and ${names[1]}`
+            : names.join(", ").replace(/, ([^,]*)$/, " and $1");
 
-    const portfolioNames =
-        names.length === 1
-            ? names[0]
-            : names.length === 2
-                ? `${names[0]} and ${names[1]}`
-                : names.join(", ").replace(
-                    /, ([^,]*)$/,
-                    " and $1"
-                );
-
-    const imageText =
-        uniqueNumbers.length === 1
-            ? "the image"
-            : "the images";
+    const imageText = uniqueNumbers.length === 1
+        ? "the image"
+        : "the images";
 
     return `Failed to process ${portfolioNames}. Please change ${imageText} and try again.`;
 }
@@ -145,10 +99,7 @@ function countWords(text) {
 ========================================================= */
 
 function validatePortfolioFiles(files) {
-    if (
-        !Array.isArray(files) ||
-        files.length !== MAX_PORTFOLIO_IMAGES
-    ) {
+    if (!Array.isArray(files) || files.length !== MAX_PORTFOLIO_IMAGES) {
         return {
             valid: false,
             message: "Please upload exactly 3 portfolio images."
@@ -210,23 +161,11 @@ async function convertAndCompressImage(fileBuffer) {
         1
     );
 
-    let width = Math.max(
-        1,
-        Math.floor(metadata.width * resizeScale)
-    );
-
-    let height = Math.max(
-        1,
-        Math.floor(metadata.height * resizeScale)
-    );
-
+    let width = Math.max(1, Math.floor(metadata.width * resizeScale));
+    let height = Math.max(1, Math.floor(metadata.height * resizeScale));
     let quality = 80;
 
-    for (
-        let attempt = 0;
-        attempt < MAX_COMPRESSION_ATTEMPTS;
-        attempt++
-    ) {
+    for (let attempt = 0; attempt < MAX_COMPRESSION_ATTEMPTS; attempt++) {
         const outputBuffer = await sharp(fileBuffer, {
             limitInputPixels: 40000000,
             sequentialRead: true
@@ -238,10 +177,7 @@ async function convertAndCompressImage(fileBuffer) {
                 fit: "inside",
                 withoutEnlargement: true
             })
-            .jpeg({
-                quality,
-                mozjpeg: true
-            })
+            .jpeg({ quality, mozjpeg: true })
             .toBuffer();
 
         if (outputBuffer.length <= MAX_COMPRESSED_IMAGE_SIZE) {
@@ -269,47 +205,31 @@ async function convertAndCompressImage(fileBuffer) {
 
 function uploadImageToCloudinary(fileBuffer, workerId) {
     return new Promise((resolve, reject) => {
-
-        const uploadStream = cloudinary.uploader.upload_stream(
-            {
-                folder: `skillconnect/workers/${workerId}/services`,
-                resource_type: "image",
-                format: "jpg"
-            },
-            (error, result) => {
-
-                if (error) {
-                    console.error("Cloudinary upload error:", {
-                        message: error.message,
-                        http_code: error.http_code,
-                        name: error.name
-                    });
-
-                    return reject(error);
-                }
-
-                if (!result || !result.public_id) {
-                    return reject(
-                        new Error("Cloudinary returned no public image ID.")
-                    );
-                }
-
-                resolve({
-                    public_id: result.public_id
+        const uploadStream = cloudinary.uploader.upload_stream({
+            folder: `skillconnect/workers/${workerId}/services`,
+            resource_type: "image",
+            format: "jpg"
+        }, (error, result) => {
+            if (error) {
+                console.error("Cloudinary upload error:", {
+                    message: error.message,
+                    http_code: error.http_code,
+                    name: error.name
                 });
+                return reject(error);
             }
-        );
+
+            if (!result || !result.public_id) {
+                return reject(new Error("Cloudinary returned no public image ID."));
+            }
+
+            resolve({ public_id: result.public_id });
+        });
 
         const readableStream = Readable.from([fileBuffer]);
 
-        readableStream.on("error", error => {
-            reject(error);
-        });
-
-        uploadStream.on("error", error => {
-            reject(error);
-        });
-
+        readableStream.on("error", reject);
+        uploadStream.on("error", reject);
         readableStream.pipe(uploadStream);
     });
 }
@@ -327,7 +247,6 @@ async function deleteCloudinaryImages(publicIds) {
             await cloudinary.uploader.destroy(publicId, {
                 resource_type: "image"
             });
-
         } catch (error) {
             console.error("Cloudinary cleanup failed:", {
                 publicId,
@@ -386,29 +305,17 @@ async function createWorkerService(req, res) {
         const worker = await Worker.findById(workerId);
 
         if (!worker) {
-            return sendError(
-                res,
-                404,
-                "Worker account could not be found."
-            );
+            return sendError(res, 404, "Worker account could not be found.");
         }
 
 
         /* D. VALIDATE PORTFOLIO FILES */
 
-        const portfolioFiles = Array.isArray(req.files)
-            ? req.files
-            : [];
-
-        const portfolioResult =
-            validatePortfolioFiles(portfolioFiles);
+        const portfolioFiles = Array.isArray(req.files) ? req.files : [];
+        const portfolioResult = validatePortfolioFiles(portfolioFiles);
 
         if (!portfolioResult.valid) {
-            return sendError(
-                res,
-                400,
-                portfolioResult.message
-            );
+            return sendError(res, 400, portfolioResult.message);
         }
 
 
@@ -419,19 +326,11 @@ async function createWorkerService(req, res) {
             : "";
 
         if (!skill) {
-            return sendError(
-                res,
-                400,
-                "Please select your skill."
-            );
+            return sendError(res, 400, "Please select your skill.");
         }
 
         if (!LOCAL_SKILLS.includes(skill)) {
-            return sendError(
-                res,
-                400,
-                "The selected skill is not valid."
-            );
+            return sendError(res, 400, "The selected skill is not valid.");
         }
 
 
@@ -442,19 +341,11 @@ async function createWorkerService(req, res) {
             : "";
 
         if (!experience) {
-            return sendError(
-                res,
-                400,
-                "Please select your experience."
-            );
+            return sendError(res, 400, "Please select your experience.");
         }
 
         if (!EXPERIENCE_OPTIONS.includes(experience)) {
-            return sendError(
-                res,
-                400,
-                "The selected experience is not valid."
-            );
+            return sendError(res, 400, "The selected experience is not valid.");
         }
 
 
@@ -485,18 +376,11 @@ async function createWorkerService(req, res) {
 
         const invalidPortfolios = [];
 
-        for (
-            let index = 0;
-            index < portfolioFiles.length;
-            index++
-        ) {
+        for (let index = 0; index < portfolioFiles.length; index++) {
             try {
-                const metadata = await sharp(
-                    portfolioFiles[index].buffer,
-                    {
-                        limitInputPixels: 40000000
-                    }
-                ).metadata();
+                const metadata = await sharp(portfolioFiles[index].buffer, {
+                    limitInputPixels: 40000000
+                }).metadata();
 
                 if (
                     !metadata.width ||
@@ -507,23 +391,12 @@ async function createWorkerService(req, res) {
                     continue;
                 }
 
-                /*
-                   Force Sharp to decode the actual image pixels.
-                   Metadata alone does not guarantee full image integrity.
-                */
-
-                await sharp(
-                    portfolioFiles[index].buffer,
-                    {
-                        limitInputPixels: 40000000,
-                        sequentialRead: true
-                    }
-                )
+                await sharp(portfolioFiles[index].buffer, {
+                    limitInputPixels: 40000000,
+                    sequentialRead: true
+                })
                     .rotate()
-                    .jpeg({
-                        quality: 80,
-                        mozjpeg: true
-                    })
+                    .jpeg({ quality: 80, mozjpeg: true })
                     .toBuffer();
 
             } catch (error) {
@@ -546,8 +419,10 @@ async function createWorkerService(req, res) {
             ? worker.services
             : [];
 
-        const totalServices = services.length;
+        // FIX: Ensure existing workers with services: null have an array.
+        worker.services = services;
 
+        const totalServices = services.length;
 
         /*
            FIRST SERVICE:
@@ -559,14 +434,11 @@ async function createWorkerService(req, res) {
 
             /* CHECK PROFILE VERIFICATION */
 
-            const profileVerificationExpires =
-                worker.profileVerificationExpires;
+            const profileVerificationExpires = worker.profileVerificationExpires;
 
             if (
                 !profileVerificationExpires ||
-                !Number.isFinite(
-                    new Date(profileVerificationExpires).getTime()
-                ) ||
+                !Number.isFinite(new Date(profileVerificationExpires).getTime()) ||
                 new Date(profileVerificationExpires).getTime() <= Date.now()
             ) {
                 return sendError(
@@ -579,12 +451,11 @@ async function createWorkerService(req, res) {
 
             /* CHECK DUPLICATE SERVICE */
 
-            const skillAlreadyExists =
-                services.some(service =>
-                    service &&
-                    typeof service.skill === "string" &&
-                    service.skill.trim().toLowerCase() === skill.toLowerCase()
-                );
+            const skillAlreadyExists = services.some(service =>
+                service &&
+                typeof service.skill === "string" &&
+                service.skill.trim().toLowerCase() === skill.toLowerCase()
+            );
 
             if (skillAlreadyExists) {
                 return sendError(
@@ -601,16 +472,10 @@ async function createWorkerService(req, res) {
         let nextServiceId = 1;
 
         if (services.length) {
-            const highestServiceId = services.reduce(
-                (highest, service) => {
-                    const id = Number(service.id);
-
-                    return Number.isFinite(id) && id > highest
-                        ? id
-                        : highest;
-                },
-                0
-            );
+            const highestServiceId = services.reduce((highest, service) => {
+                const id = Number(service.id);
+                return Number.isFinite(id) && id > highest ? id : highest;
+            }, 0);
 
             nextServiceId = highestServiceId + 1;
         }
@@ -621,16 +486,11 @@ async function createWorkerService(req, res) {
         const compressedImages = [];
         const compressionFailures = [];
 
-        for (
-            let index = 0;
-            index < portfolioFiles.length;
-            index++
-        ) {
+        for (let index = 0; index < portfolioFiles.length; index++) {
             try {
-                const compressedImage =
-                    await convertAndCompressImage(
-                        portfolioFiles[index].buffer
-                    );
+                const compressedImage = await convertAndCompressImage(
+                    portfolioFiles[index].buffer
+                );
 
                 compressedImages.push({
                     portfolioNumber: index + 1,
@@ -646,11 +506,6 @@ async function createWorkerService(req, res) {
                 compressionFailures.push(index + 1);
             }
         }
-
-        /*
-           Do not upload anything if even one image
-           fails compression.
-        */
 
         if (compressionFailures.length) {
             return sendError(
@@ -673,11 +528,8 @@ async function createWorkerService(req, res) {
                     image.buffer,
                     worker._id.toString()
                 );
-
             } catch (error) {
-                error.portfolioUploadNumber =
-                    image.portfolioNumber;
-
+                error.portfolioUploadNumber = image.portfolioNumber;
                 throw error;
             }
 
@@ -731,11 +583,7 @@ async function createWorkerService(req, res) {
 
     } catch (error) {
 
-        /*
-           If anything fails after Cloudinary uploads,
-           attempt to delete every image uploaded
-           during this request.
-        */
+        /* CLEAN UP FAILED UPLOADS */
 
         await deleteCloudinaryImages(uploadedPublicIds);
 
@@ -760,7 +608,6 @@ async function createWorkerService(req, res) {
         /* MULTER ERRORS */
 
         if (error instanceof multer.MulterError) {
-
             if (error.code === "LIMIT_FILE_SIZE") {
                 return sendError(
                     res,
@@ -811,6 +658,4 @@ async function createWorkerService(req, res) {
    10. EXPORT
 ========================================================= */
 
-module.exports = {
-    createWorkerService
-};
+module.exports = { createWorkerService };
