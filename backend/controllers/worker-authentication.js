@@ -273,7 +273,7 @@ const signupWorker = async (req, res) => {
 
         return res.status(201).json({
             success: true,
-            message: "A verification code has been sent to your email.",
+            message: "Verification code has been sent to your email.",
             email: worker.email,
             nextStep: "email-verification"
         });
