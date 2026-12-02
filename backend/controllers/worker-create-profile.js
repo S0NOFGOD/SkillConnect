@@ -294,7 +294,7 @@ const handleCreateWorkerProfile = async (req, res) => {
         return res.status(200).json({
             success: true,
             code: "PROFILE_COMPLETED",
-            message: "Your worker profile has been completed successfully."
+            message: "Your profile has been created successfully."
         });
 
     } catch (error) {
