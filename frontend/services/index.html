@@ -4,72 +4,202 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
     <title>Find Workers | SkillConnect</title>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+
     <div class="blue-glow" aria-hidden="true"></div>
     <div class="green-glow" aria-hidden="true"></div>
 
-    <header class="topbar">
-        <div class="topbar-inner">
+    <!-- HEADER AND NAVIGATION -->
+    <header class="header">
+
+        <nav class="navbar" aria-label="Main navigation">
+
             <a href="../index.html" class="logo">SKILLCONNECT</a>
-            <a href="../client-authentication/index.html" class="home-link">Create Account</a>
-        </div>
+
+            <div class="nav-links">
+                <a href="../about/index.html">About us</a>
+                <a href="../contact/index.html">Contact us</a>
+                <a href="./index.html">Find a worker</a>
+                <a href="../worker-authentication/index.html">Become a worker</a>
+            </div>
+
+            <button
+                type="button"
+                class="menu-toggle"
+                id="menuToggle"
+                aria-label="Open navigation menu"
+                aria-expanded="false"
+                aria-controls="mobileSidebar"
+            >
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+        </nav>
+
     </header>
 
+    <!-- MOBILE SIDEBAR -->
+    <div
+        class="sidebar-overlay"
+        id="sidebarOverlay"
+        aria-hidden="true"
+    ></div>
+
+    <aside
+        class="mobile-sidebar"
+        id="mobileSidebar"
+        aria-label="Mobile navigation"
+        aria-hidden="true"
+        inert
+    >
+
+        <div class="sidebar-header">
+
+            <span class="sidebar-title">Menu</span>
+
+            <button
+                type="button"
+                class="sidebar-close"
+                id="sidebarClose"
+                aria-label="Close navigation menu"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <nav class="sidebar-links">
+            <a href="../about/index.html">About us</a>
+            <a href="../contact/index.html">Contact us</a>
+            <a href="./index.html">Find a worker</a>
+            <a href="../worker-authentication/index.html">Become a worker</a>
+        </nav>
+
+    </aside>
+
     <main class="dashboard" id="findWorkersPage">
+
         <section class="dashboard-header">
+
             <div class="welcome-content">
+
                 <h1>Available <span>Workers</span></h1>
-                <p class="page-description">Find nearby workers near your location.</p>
+
+                <p class="page-description">
+                    Find nearby workers near your location.
+                </p>
+
             </div>
+
         </section>
 
         <section class="dashboard-section">
+
             <div class="filter-bar">
+
                 <div class="filter-group">
+
                     <select id="skillFilter" aria-label="Filter workers by skill">
                         <option value="">All Skills</option>
                     </select>
+
                 </div>
 
                 <div class="search-group">
+
                     <span class="search-icon" aria-hidden="true">⌕</span>
-                    <input type="search" id="skillSearch" placeholder="Search by skill name..." aria-label="Search workers by skill name" autocomplete="off">
+
+                    <input type="search"
+                        id="workerSearch"
+                        placeholder="Search by worker's name..."
+                        aria-label="Search workers by name"
+                        autocomplete="off">
+
                 </div>
+
             </div>
 
-            <div id="workersLoading" class="workers-loading" role="status" aria-live="polite" hidden>
+            <div id="workersLoading" class="workers-loading"
+                role="status" aria-live="polite" hidden>
+
                 <div class="loading-spinner" aria-hidden="true"></div>
+
                 <p>Connecting…</p>
+
             </div>
 
             <div id="workersContainer" class="workers-container"></div>
 
             <div id="workersEmpty" class="workers-empty" hidden>
+
                 <div class="empty-icon" aria-hidden="true">🔎</div>
+
                 <h3>No Workers Found</h3>
-                <p id="workersEmptyText">No workers found within your location.</p>
+
+                <p id="workersEmptyText">
+                    No workers found within your location.
+                </p>
+
             </div>
+
         </section>
+
     </main>
 
-    <div id="notificationOverlay" class="notification-modal" role="dialog" aria-modal="true" aria-labelledby="notificationTitle" aria-describedby="notificationText" hidden>
+    <div id="notificationOverlay" class="notification-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="notificationTitle"
+        aria-describedby="notificationText"
+        hidden>
+
         <div id="notificationCard" class="notification-card">
-            <div id="notificationIcon" class="notification-icon" aria-hidden="true">✓</div>
+
+            <div id="notificationIcon" class="notification-icon"
+                aria-hidden="true">✓</div>
+
             <h2 id="notificationTitle">Notification</h2>
+
             <p id="notificationText"></p>
+
             <div class="notification-actions">
-                <button type="button" id="notificationCancelButtonMobile" aria-label="Cancel or close notification">No</button>
-                <button type="button" id="notificationButton">Continue</button>
+
+                <button type="button" id="notificationCancelButtonMobile"
+                    aria-label="Cancel or close notification">No</button>
+
+                <button type="button" id="notificationButton">
+                    Continue
+                </button>
+
             </div>
+
         </div>
+
     </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>
+            © <span id="currentYear"></span> SkillConnect. All rights reserved.
+        </p>
+    </footer>
+
+    <script>
+        document.getElementById("currentYear").textContent = new Date().getFullYear();
+    </script>
 
     <script src="../config.js"></script>
     <script src="script.js" defer></script>
+
 </body>
 </html>

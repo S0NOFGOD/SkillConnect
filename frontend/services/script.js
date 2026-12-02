@@ -10,7 +10,7 @@ const LOGOUT_ENDPOINT = "/api/auth/logout";
 const $ = id => document.getElementById(id);
 
 const skillFilter = $("skillFilter");
-const skillSearch = $("skillSearch");
+const workerSearch = $("workerSearch");
 const workersContainer = $("workersContainer");
 const workersLoading = $("workersLoading");
 const workersEmpty = $("workersEmpty");
@@ -23,6 +23,11 @@ const notificationTitle = $("notificationTitle");
 const notificationText = $("notificationText");
 const notificationButton = $("notificationButton");
 const notificationCancelButtonMobile = $("notificationCancelButtonMobile");
+
+const menuToggle = $("menuToggle");
+const sidebar = $("mobileSidebar");
+const sidebarOverlay = $("sidebarOverlay");
+const sidebarClose = $("sidebarClose");
 
 /* 3. STATE */
 
@@ -63,7 +68,53 @@ async function readResponse(response) {
     return response;
 }
 
-/* 5. NOTIFICATION */
+/* 5. MOBILE SIDEBAR */
+
+function openSidebar() {
+    if (window.innerWidth > 900) return;
+
+    sidebar.classList.add("open");
+    sidebarOverlay.classList.add("show");
+
+    sidebar.setAttribute("aria-hidden", "false");
+    sidebar.removeAttribute("inert");
+
+    menuToggle.setAttribute("aria-expanded", "true");
+
+    document.body.style.overflow = "hidden";
+}
+
+function closeSidebar() {
+    sidebar.classList.remove("open");
+    sidebarOverlay.classList.remove("show");
+
+    sidebar.setAttribute("aria-hidden", "true");
+    sidebar.setAttribute("inert", "");
+
+    menuToggle.setAttribute("aria-expanded", "false");
+
+    if (!notificationOverlay.hidden) {
+        document.body.style.overflow = "hidden";
+    } else {
+        document.body.style.overflow = "";
+    }
+}
+
+menuToggle.addEventListener("click", openSidebar);
+sidebarClose.addEventListener("click", closeSidebar);
+sidebarOverlay.addEventListener("click", closeSidebar);
+
+sidebar.querySelectorAll("a").forEach(link => {
+    link.addEventListener("click", closeSidebar);
+});
+
+window.addEventListener("resize", () => {
+    if (window.innerWidth > 900 && sidebar.classList.contains("open")) {
+        closeSidebar();
+    }
+});
+
+/* 6. NOTIFICATION */
 
 function showNotification(message, type = "error", callback = null) {
     notificationCard.className = `notification-card ${type}`;
@@ -74,23 +125,34 @@ function showNotification(message, type = "error", callback = null) {
     notificationButton.textContent = callback ? "Continue" : "Okay";
     notificationCancelButtonMobile.style.display = callback ? "block" : "none";
     notificationOverlay.hidden = false;
+
+    document.body.style.overflow = "hidden";
 }
 
 function closeNotification(runCallback = false) {
     notificationOverlay.hidden = true;
+
     const callback = notificationCallback;
     notificationCallback = null;
+
+    if (sidebar.classList.contains("open")) {
+        document.body.style.overflow = "hidden";
+    } else {
+        document.body.style.overflow = "";
+    }
+
     if (runCallback && callback) callback();
 }
 
 notificationButton.addEventListener("click", () => closeNotification(true));
+
 notificationCancelButtonMobile.addEventListener("click", () => closeNotification(false));
 
 notificationOverlay.addEventListener("click", event => {
     if (event.target === notificationOverlay) closeNotification(false);
 });
 
-/* 6. LOADING AND EMPTY STATES */
+/* 7. LOADING AND EMPTY STATES */
 
 function showLoading(show) {
     workersLoading.hidden = !show;
@@ -109,7 +171,7 @@ function showWorkers() {
     workersEmpty.hidden = true;
 }
 
-/* 7. BROWSER LOCATION */
+/* 8. BROWSER LOCATION */
 
 function getDeviceLocation() {
     return new Promise((resolve, reject) => {
@@ -165,7 +227,7 @@ function getDeviceLocation() {
     });
 }
 
-/* 8. REQUEST NEARBY WORKERS */
+/* 9. REQUEST NEARBY WORKERS */
 
 async function loadWorkers() {
     showLoading(true);
@@ -210,7 +272,7 @@ async function loadWorkers() {
     }
 }
 
-/* 9. SKILL DROPDOWN */
+/* 10. SKILL DROPDOWN */
 
 function populateSkillFilter() {
     const skills = [...new Set(
@@ -232,33 +294,36 @@ function populateSkillFilter() {
     });
 }
 
-/* 10. FILTER AND SEARCH WORKERS */
+/* 11. FILTER AND SEARCH WORKERS */
 
 function getFilteredWorkers() {
     const selectedSkill = skillFilter.value.toLowerCase();
-    const searchValue = skillSearch.value.trim().toLowerCase();
+    const searchValue = workerSearch.value.trim().toLowerCase();
 
     return workers.filter(worker => {
         const skill = String(worker.skill || "").toLowerCase();
+        const fullName = String(worker.fullName || "").toLowerCase();
 
         const matchesFilter = !selectedSkill || skill === selectedSkill;
-        const matchesSearch = !searchValue || skill.includes(searchValue);
+        const matchesSearch = !searchValue || fullName.includes(searchValue);
 
         return matchesFilter && matchesSearch;
     });
 }
 
-/* 11. RENDER WORKERS */
+/* 12. RENDER WORKERS */
 
 function renderWorkers() {
     const filteredWorkers = getFilteredWorkers();
     workersContainer.replaceChildren();
 
     if (!filteredWorkers.length) {
-        if (skillFilter.value) {
+        if (skillFilter.value && workerSearch.value.trim()) {
+            showEmpty("No workers found matching your name search and selected skill.");
+        } else if (skillFilter.value) {
             showEmpty("No workers found for this skill.");
-        } else if (skillSearch.value.trim()) {
-            showEmpty("No workers found for your search.");
+        } else if (workerSearch.value.trim()) {
+            showEmpty("No workers found matching that name.");
         } else {
             showEmpty("No workers found within your location.");
         }
@@ -272,7 +337,7 @@ function renderWorkers() {
     });
 }
 
-/* 12. WORKER CARD */
+/* 13. WORKER CARD */
 
 function createWorkerCard(worker) {
     const card = document.createElement("div");
@@ -347,7 +412,7 @@ function createWorkerCard(worker) {
     return card;
 }
 
-/* 13. PHOTO PLACEHOLDER */
+/* 14. PHOTO PLACEHOLDER */
 
 function createPhotoPlaceholder() {
     const placeholder = document.createElement("div");
@@ -357,12 +422,12 @@ function createPhotoPlaceholder() {
     return placeholder;
 }
 
-/* 14. FILTER EVENTS */
+/* 15. FILTER EVENTS */
 
 skillFilter.addEventListener("change", renderWorkers);
-skillSearch.addEventListener("input", renderWorkers);
+workerSearch.addEventListener("input", renderWorkers);
 
-/* 15. LOGOUT */
+/* 16. LOGOUT */
 
 const logoutBtn = $("logoutBtn");
 
@@ -384,6 +449,20 @@ if (logoutBtn) {
     });
 }
 
-/* 16. INITIALIZE */
+/* 17. ESCAPE KEY */
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+        if (sidebar.classList.contains("open")) {
+            closeSidebar();
+        }
+
+        if (!notificationOverlay.hidden) {
+            closeNotification(false);
+        }
+    }
+});
+
+/* 18. INITIALIZE */
 
 document.addEventListener("DOMContentLoaded", loadWorkers);
