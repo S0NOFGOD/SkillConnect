@@ -146,11 +146,32 @@ nav{
     word-break:break-word;
 }
 
+.worker-meta{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:7px;
+}
+
 .worker-skill{
     color:var(--blue-light);
     font-size:15px;
     font-weight:600;
     margin-bottom:6px;
+}
+
+.worker-verification{
+    font-size:13px;
+    font-weight:600;
+    margin-bottom:6px;
+}
+
+.worker-verification.unverified{
+    color:var(--muted);
+}
+
+.worker-verification.verified{
+    color:var(--blue);
 }
 
 .worker-location{

@@ -40,7 +40,7 @@ async function getWorkerDetails(req, res) {
         }
 
         const worker = await Worker.findById(workerId)
-            .select("fullName profilePhoto phone latitude services");
+            .select("fullName profilePhoto phone latitude profileVerificationExpires services");
 
         if (!worker) {
             return res.status(404).json({
@@ -91,6 +91,7 @@ async function getWorkerDetails(req, res) {
             profilePhoto: getImageUrl(worker.profilePhoto),
             phone: worker.phone,
             latitude: worker.latitude,
+            profileVerificationExpires: worker.profileVerificationExpires || null,
             skill: service.skill,
             experience: service.experience,
             description: service.description,

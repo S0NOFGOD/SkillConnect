@@ -18,6 +18,7 @@ const rateWorkerBtn = $("rateWorkerBtn");
 const workerPhoto = $("workerPhoto");
 const workerName = $("workerName");
 const workerSkill = $("workerSkill");
+const workerVerification = $("workerVerification");
 const workerDescription = $("workerDescription");
 
 const infoSkill = $("infoSkill");
@@ -150,6 +151,22 @@ function displayWorker(data) {
 
     workerName.textContent = data.fullName || "-";
     workerSkill.textContent = data.skill || "-";
+
+    const expiryTime = data.profileVerificationExpires
+        ? new Date(data.profileVerificationExpires).getTime()
+        : NaN;
+
+    const isVerified =
+        Number.isFinite(expiryTime) &&
+        expiryTime > Date.now();
+
+    workerVerification.className = isVerified
+        ? "worker-verification verified"
+        : "worker-verification unverified";
+
+    workerVerification.textContent = isVerified
+        ? "Verified"
+        : "UnVerified";
 
     workerDescription.textContent = data.description || "-";
 
