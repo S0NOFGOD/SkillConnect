@@ -103,8 +103,6 @@ const getNearbyWorkers = async (req, res) => {
                     Math.abs(Math.cos(latitude * Math.PI / 180))
                 );
 
-        const now = new Date();
-
         const locationQuery = {
             latitude: {
                 $gte: Math.max(-90, latitude - latitudeRange),
@@ -126,9 +124,7 @@ const getNearbyWorkers = async (req, res) => {
         /* DISPLAY ALL SAVED WORKER LOCATIONS */
 
         const allWorkerLocations = await Worker.find({})
-            .select(
-                "_id fullName latitude longitude profileVerificationExpires"
-            );
+            .select("_id fullName latitude longitude");
 
         console.log(
             "ALL SAVED WORKER LOCATIONS:",
@@ -138,9 +134,7 @@ const getNearbyWorkers = async (req, res) => {
                 latitude: worker.latitude,
                 longitude: worker.longitude,
                 latitudeType: typeof worker.latitude,
-                longitudeType: typeof worker.longitude,
-                profileVerificationExpires:
-                    worker.profileVerificationExpires
+                longitudeType: typeof worker.longitude
             }))
         );
 
@@ -150,25 +144,10 @@ const getNearbyWorkers = async (req, res) => {
             locationQuery
         );
 
-        /* COUNT WORKERS WITH VALID PROFILE VERIFICATION */
-
-        const workersWithValidVerification = await Worker.countDocuments({
-            ...locationQuery,
-
-            profileVerificationExpires: {
-                $gt: now
-            }
-        });
-
         /* COUNT WORKERS WITH APPROVED SERVICES */
 
         const workersWithApprovedServices = await Worker.countDocuments({
             ...locationQuery,
-
-            profileVerificationExpires: {
-                $gt: now
-            },
-
             "services.adminApproval": "approved"
         });
 
@@ -180,7 +159,6 @@ const getNearbyWorkers = async (req, res) => {
             searchRadius: radius,
             totalWorkers,
             workersWithCoordinates,
-            workersWithValidVerification,
             workersWithApprovedServices
         });
 
@@ -190,11 +168,6 @@ const getNearbyWorkers = async (req, res) => {
 
         const workers = await Worker.find({
             ...locationQuery,
-
-            profileVerificationExpires: {
-                $gt: now
-            },
-
             "services.adminApproval": "approved"
         }).select(
             "_id fullName profilePhoto latitude longitude services"
