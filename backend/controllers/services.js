@@ -170,7 +170,7 @@ const getNearbyWorkers = async (req, res) => {
             ...locationQuery,
             "services.adminApproval": "approved"
         }).select(
-            "_id fullName profilePhoto latitude longitude services"
+            "_id fullName profilePhoto latitude longitude profileVerificationExpires services"
         );
 
         /* FILTER AND FORMAT NEARBY WORKERS */
@@ -219,6 +219,8 @@ const getNearbyWorkers = async (req, res) => {
                     skill: service.skill,
                     latitude: Number(worker.latitude.toFixed(5)),
                     serviceId: service.id,
+                    profileVerificationExpires:
+                        worker.profileVerificationExpires || null,
                     distance
                 });
             }
@@ -236,14 +238,16 @@ const getNearbyWorkers = async (req, res) => {
             profilePhoto,
             skill,
             latitude,
-            serviceId
+            serviceId,
+            profileVerificationExpires
         }) => ({
             workerId,
             fullName,
             profilePhoto,
             skill,
             latitude,
-            serviceId
+            serviceId,
+            profileVerificationExpires
         }));
 
         /* RETURN WORKERS */

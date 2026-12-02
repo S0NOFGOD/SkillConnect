@@ -464,6 +464,19 @@ input:focus-visible {
     font-size: 13px;
 }
 
+.worker-verification {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.worker-verification.unverified {
+    color: var(--muted);
+}
+
+.worker-verification.verified {
+    color: var(--blue);
+}
+
 .worker-location {
     font-size: 13px;
     color: var(--muted);

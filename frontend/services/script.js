@@ -360,7 +360,29 @@ function createWorkerCard(worker) {
     skill.className = "worker-skill";
     skill.textContent = worker.skill || "Skill not specified";
 
-    details.append(skill);
+    const divider = document.createElement("span");
+    divider.className = "worker-divider";
+    divider.textContent = "|";
+
+    const verification = document.createElement("span");
+
+    const expiryTime = worker.profileVerificationExpires
+        ? new Date(worker.profileVerificationExpires).getTime()
+        : NaN;
+
+    const isVerified =
+        Number.isFinite(expiryTime) &&
+        expiryTime > Date.now();
+
+    verification.className = isVerified
+        ? "worker-verification verified"
+        : "worker-verification unverified";
+
+    verification.textContent = isVerified
+        ? "Verified"
+        : "Unverified";
+
+    details.append(skill, divider, verification);
     info.append(name, details);
 
     let photo;
