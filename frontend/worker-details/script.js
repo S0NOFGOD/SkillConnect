@@ -166,7 +166,7 @@ function displayWorker(data) {
 
     workerVerification.textContent = isVerified
         ? "Verified"
-        : "UnVerified";
+        : "Unverified";
 
     workerDescription.textContent = data.description || "-";
 
