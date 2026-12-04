@@ -24,6 +24,54 @@ let cooldownTimer=null;
 let resendAvailable=false;
 let currentLoadingAction=null;
 
+/* MOBILE SIDEBAR */
+
+const menuToggle=document.getElementById("menuToggle");
+const sidebar=document.getElementById("mobileSidebar");
+const sidebarOverlay=document.getElementById("sidebarOverlay");
+const sidebarClose=document.getElementById("sidebarClose");
+
+function openSidebar(){
+    if(window.innerWidth>900)return;
+
+    sidebar.classList.add("open");
+    sidebarOverlay.classList.add("show");
+    sidebar.setAttribute("aria-hidden","false");
+    sidebar.removeAttribute("inert");
+    menuToggle.setAttribute("aria-expanded","true");
+    document.body.style.overflow="hidden";
+}
+
+function closeSidebar(){
+    sidebar.classList.remove("open");
+    sidebarOverlay.classList.remove("show");
+    sidebar.setAttribute("aria-hidden","true");
+    sidebar.setAttribute("inert","");
+    menuToggle.setAttribute("aria-expanded","false");
+
+    document.body.style.overflow=notificationModal.hidden?"":"hidden";
+}
+
+menuToggle.addEventListener("click",openSidebar);
+sidebarClose.addEventListener("click",closeSidebar);
+sidebarOverlay.addEventListener("click",closeSidebar);
+
+sidebar.querySelectorAll("a").forEach(link=>{
+    link.addEventListener("click",closeSidebar);
+});
+
+window.addEventListener("resize",()=>{
+    if(window.innerWidth>900&&sidebar.classList.contains("open")){
+        closeSidebar();
+    }
+});
+
+document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&sidebar.classList.contains("open")){
+        closeSidebar();
+    }
+});
+
 function showNotification(title,message,type="success",action=null){
     notificationTitle.textContent=title;
     notificationMessage.textContent=message;

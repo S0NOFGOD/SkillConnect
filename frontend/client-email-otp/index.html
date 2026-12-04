@@ -1,93 +1,141 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Client Email Verification | SkillConnect</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Client Email Verification | SkillConnect</title>
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-<header>
-<nav class="navbar">
-<a href="../index.html" class="logo">SkillConnect</a>
-<div class="nav-links">
-<a href="../index.html">Home</a>
-</div>
-</nav>
+    <div class="blue-glow" aria-hidden="true"></div>
+    <div class="green-glow" aria-hidden="true"></div>
+
+    <!-- HEADER AND NAVIGATION -->
+   <header class="header">
+    <nav class="navbar" aria-label="Main navigation">
+
+        <a href="../index.html" class="logo">SKILLCONNECT</a>
+
+        <div class="nav-links">
+            <a href="../index.html">Home</a>
+            <a href="../about/index.html">About us</a>
+            <a href="../contact/index.html">Contact us</a>
+            <a href="../worker-authentication/index.html">Become a worker</a>
+        </div>
+
+        <button type="button" class="menu-toggle" id="menuToggle"
+            aria-label="Open navigation menu" aria-expanded="false"
+            aria-controls="mobileSidebar">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+    </nav>
 </header>
+    <!-- MOBILE SIDEBAR -->
+    <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
 
-<main class="otp-page">
-<section class="otp-section">
-<div class="otp-card">
+    <aside class="mobile-sidebar" id="mobileSidebar"
+        aria-label="Mobile navigation" aria-hidden="true" inert>
 
-<div class="otp-header">
-<span class="otp-badge">Email Verification</span>
-<h1>Verify Your Email</h1>
-<p>Enter the 6-digit verification code sent to:</p>
-<p id="clientEmail" class="client-email">Loading email...</p>
+        <div class="sidebar-header">
+            <span class="sidebar-title">Menu</span>
 
-<p class="spam-notice">
-Didn't receive the email? Check your
-<strong>Spam or Junk folder</strong>.
-</p>
-</div>
+            <button type="button" class="sidebar-close" id="sidebarClose"
+                aria-label="Close navigation menu">×</button>
+        </div>
 
-<form id="otpForm" novalidate>
-<div class="otp-box">
+        <nav class="sidebar-links">
+            <a href="../index.html">Home</a>
+            <a href="../about/index.html">About us</a>
+            <a href="../contact/index.html">Contact us</a>
+            <a href="../worker-authentication/index.html">Become a worker</a>
+        </nav>
 
-<input type="text" maxlength="1" class="otp-input" inputmode="numeric" autocomplete="one-time-code" aria-label="OTP digit 1" required>
-<input type="text" maxlength="1" class="otp-input" inputmode="numeric" aria-label="OTP digit 2" required>
-<input type="text" maxlength="1" class="otp-input" inputmode="numeric" aria-label="OTP digit 3" required>
-<input type="text" maxlength="1" class="otp-input" inputmode="numeric" aria-label="OTP digit 4" required>
-<input type="text" maxlength="1" class="otp-input" inputmode="numeric" aria-label="OTP digit 5" required>
-<input type="text" maxlength="1" class="otp-input" inputmode="numeric" aria-label="OTP digit 6" required>
+    </aside>
 
-</div>
+    <main class="otp-page">
+        <section class="otp-section">
+            <div class="otp-card">
 
-<button id="verifyButton" type="submit" class="submit-btn">
-<span class="btn-text">Verify OTP</span>
-</button>
-</form>
+                <div class="otp-header">
+                    <h1>Verify Your Email</h1>
+                    <p>Enter the 6-digit verification code sent to:</p>
+                    <p id="clientEmail" class="client-email">Loading email...</p>
 
-<p class="resend">
-Didn't receive the code?
-<a href="#" id="resendOTP">Resend OTP</a>
-</p>
+                    <p class="spam-notice">
+                        Didn't receive the email? Check your
+                        <strong>Spam or Junk folder</strong>.
+                    </p>
+                </div>
 
-<p id="countdown" class="countdown">
-Resend available in 60s
-</p>
+                <form id="otpForm" novalidate>
+                    <div class="otp-box">
 
-</div>
-</section>
-</main>
+                        <input type="text" maxlength="1" class="otp-input" inputmode="numeric" autocomplete="one-time-code" aria-label="OTP digit 1" required>
+                        <input type="text" maxlength="1" class="otp-input" inputmode="numeric" aria-label="OTP digit 2" required>
+                        <input type="text" maxlength="1" class="otp-input" inputmode="numeric" aria-label="OTP digit 3" required>
+                        <input type="text" maxlength="1" class="otp-input" inputmode="numeric" aria-label="OTP digit 4" required>
+                        <input type="text" maxlength="1" class="otp-input" inputmode="numeric" aria-label="OTP digit 5" required>
+                        <input type="text" maxlength="1" class="otp-input" inputmode="numeric" aria-label="OTP digit 6" required>
 
-<div id="notificationModal" class="notification-modal" role="dialog" aria-modal="true" aria-labelledby="notificationTitle" hidden>
-<div class="notification-card">
+                    </div>
 
-<div id="notificationIcon" class="notification-icon">✓</div>
-<h2 id="notificationTitle">Email Verified</h2>
-<p id="notificationMessage">Your email has been successfully verified.</p>
+                    <button id="verifyButton" type="submit" class="submit-btn">
+                        <span class="btn-text">Verify OTP</span>
+                    </button>
+                </form>
 
-<button id="notificationCloseButton" type="button" class="notification-close-button">
-Continue
-</button>
+                <p class="resend">
+                    Didn't receive the code?
+                    <a href="#" id="resendOTP">Resend OTP</a>
+                </p>
 
-</div>
-</div>
+                <p id="countdown" class="countdown">
+                    Resend available in 60s
+                </p>
 
-<footer>
-<p>© 2026 SkillConnect. All rights reserved.</p>
-</footer>
+            </div>
+        </section>
+    </main>
 
-<script src="../config.js"></script>
-<script src="script.js"></script>
+    <!-- NOTIFICATION -->
+    <div id="notificationModal" class="notification-modal"
+        role="dialog" aria-modal="true"
+        aria-labelledby="notificationTitle" hidden>
+
+        <div class="notification-card">
+
+            <div id="notificationIcon" class="notification-icon">✓</div>
+            <h2 id="notificationTitle">Email Verified</h2>
+            <p id="notificationMessage">Your email has been successfully verified.</p>
+
+            <button id="notificationCloseButton" type="button"
+                class="notification-close-button">
+                Continue
+            </button>
+
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© <span id="currentYear"></span> SkillConnect. All rights reserved.</p>
+    </footer>
+
+    <script>
+        document.getElementById("currentYear").textContent = new Date().getFullYear();
+    </script>
+
+    <script src="../config.js"></script>
+    <script src="script.js"></script>
 
 </body>
 </html>
