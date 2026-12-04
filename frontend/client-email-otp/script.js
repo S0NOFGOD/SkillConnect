@@ -191,12 +191,10 @@ function setVerifyLoading(loading){
 
     if(loading){
         verifyButton.classList.add("loading");
-        verifyButton.innerHTML=
-            '<span class="loading-spinner"></span><span>Verifying...</span>';
+        verifyButton.textContent="Verifying...";
     }else{
         verifyButton.classList.remove("loading");
-        verifyButton.innerHTML=
-            '<span class="btn-text">Verify OTP</span>';
+        verifyButton.textContent="Verify OTP";
     }
 }
 

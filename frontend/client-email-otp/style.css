@@ -396,15 +396,6 @@ input:focus-visible {
     transform: none;
 }
 
-.loading-spinner {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    border: 3px solid rgba(255,255,255,.35);
-    border-top-color: #fff;
-    animation: spin .8s linear infinite;
-}
-
 .submit-btn.loading {
     pointer-events: none;
     opacity: .75;
@@ -547,10 +538,6 @@ footer {
 @keyframes scaleIn {
     from { transform: scale(.85); opacity: 0; }
     to { transform: scale(1); opacity: 1; }
-}
-
-@keyframes spin {
-    to { transform: rotate(360deg); }
 }
 
 /* RESPONSIVE DESIGN */
