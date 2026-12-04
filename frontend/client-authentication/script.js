@@ -9,6 +9,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     initializeGoogleButtons();
     initializeNotificationModal();
     initializeForgotModal();
+    initializeSidebar();
     handleGoogleError();
 });
 
@@ -144,6 +145,67 @@ function initializeForgotModal(){
     getElement("forgotPassword").addEventListener("click",openForgotModal);
     getElement("closeModal").addEventListener("click",closeForgotModal);
     getElement("forgotOverlay").addEventListener("click",closeForgotModal);
+}
+
+/* MOBILE SIDEBAR */
+
+function initializeSidebar(){
+    const menuToggle=getElement("menuToggle");
+    const sidebar=getElement("mobileSidebar");
+    const overlay=getElement("sidebarOverlay");
+    const closeButton=getElement("sidebarClose");
+
+    function openSidebar(){
+        if(window.innerWidth>900)return;
+
+        sidebar.classList.add("open");
+        overlay.classList.add("show");
+
+        sidebar.setAttribute("aria-hidden","false");
+        sidebar.removeAttribute("inert");
+
+        menuToggle.setAttribute("aria-expanded","true");
+        document.body.style.overflow="hidden";
+    }
+
+    function closeSidebar(){
+        sidebar.classList.remove("open");
+        overlay.classList.remove("show");
+
+        sidebar.setAttribute("aria-hidden","true");
+        sidebar.setAttribute("inert","");
+
+        menuToggle.setAttribute("aria-expanded","false");
+
+        if(
+            getElement("notificationModal").classList.contains("show") ||
+            getElement("forgotModal").classList.contains("show")
+        ){
+            document.body.style.overflow="hidden";
+        }else{
+            document.body.style.overflow="";
+        }
+    }
+
+    menuToggle.addEventListener("click",openSidebar);
+    closeButton.addEventListener("click",closeSidebar);
+    overlay.addEventListener("click",closeSidebar);
+
+    sidebar.querySelectorAll("a").forEach(link=>{
+        link.addEventListener("click",closeSidebar);
+    });
+
+    window.addEventListener("resize",()=>{
+        if(window.innerWidth>900&&sidebar.classList.contains("open")){
+            closeSidebar();
+        }
+    });
+
+    document.addEventListener("keydown",event=>{
+        if(event.key==="Escape"&&sidebar.classList.contains("open")){
+            closeSidebar();
+        }
+    });
 }
 
 function initializeTabs(){
@@ -371,7 +433,6 @@ function handleGoogleError(){
     if(!error)return;
 
     history.replaceState({},document.title,location.pathname);
-
     showNotification("Google Authentication Failed",error,"error");
 }
 
