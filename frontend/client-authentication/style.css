@@ -259,6 +259,7 @@ input:focus-visible {
 }
 
 .hero-section h1 {
+    margin-top: 20px;
     font-size: clamp(2.4rem,5vw,4.2rem);
     line-height: 1.05;
     letter-spacing: -.04em;
