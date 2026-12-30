@@ -123,6 +123,7 @@ loadStatistics();
 // FEATURED WORKERS
 const workersContainer = document.getElementById("featuredWorkers");
 const workersMessage = document.getElementById("featuredWorkersMessage");
+const workersFooter = document.getElementById("featuredWorkersFooter");
 
 function showWorkersMessage(message) {
     if (workersMessage) {
@@ -133,6 +134,7 @@ function showWorkersMessage(message) {
 
 function showWorkersSpinner() {
     workersContainer.replaceChildren();
+    workersFooter.hidden = true;
 
     const spinner = document.createElement("div");
     spinner.className = "workers-loading-spinner";
@@ -191,6 +193,7 @@ async function loadFeaturedWorkers(latitude, longitude) {
         workersContainer.replaceChildren();
 
         if (!Array.isArray(result.workers) || !result.workers.length) {
+            workersFooter.hidden = true;
             showWorkersMessage("No workers available yet.");
             return;
         }
@@ -199,10 +202,12 @@ async function loadFeaturedWorkers(latitude, longitude) {
             workersContainer.appendChild(createWorkerCard(worker))
         );
 
+        workersFooter.hidden = false;
         showWorkersMessage("");
     } catch (error) {
         console.error("Unable to load featured workers:", error);
         workersContainer.replaceChildren();
+        workersFooter.hidden = true;
         showWorkersMessage("Unable to load workers. Please try again later.");
     }
 }
@@ -211,6 +216,7 @@ function findNearbyWorkers() {
     if (!workersContainer || !workersMessage) return;
 
     if (!("geolocation" in navigator)) {
+        workersFooter.hidden = true;
         showWorkersMessage(
             "Your browser does not support location access."
         );
@@ -226,6 +232,7 @@ function findNearbyWorkers() {
         ),
         error => {
             console.warn("Client location unavailable:", error.code);
+            workersFooter.hidden = true;
 
             showWorkersMessage(
                 error.code === error.PERMISSION_DENIED

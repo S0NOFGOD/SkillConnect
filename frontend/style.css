@@ -532,3 +532,32 @@ to {
 transform: rotate(360deg);
 }
 }
+
+/* See More button after the last featured worker */
+.featured-workers-footer {
+display: flex;
+justify-content: flex-end;
+margin-top: 12px;
+}
+
+.featured-workers-footer[hidden] {
+display: none;
+}
+
+.see-more-workers {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+padding: 8px 14px;
+border: 1px solid var(--worker-green);
+border-radius: 10px;
+color: var(--worker-green);
+font-size: 14px;
+font-weight: 600;
+transition: background .3s, color .3s;
+}
+
+.see-more-workers:hover {
+background: var(--worker-green);
+color: #fff;
+}
