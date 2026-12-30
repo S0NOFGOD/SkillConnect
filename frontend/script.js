@@ -1,125 +1,221 @@
+"use strict";
+
 document.addEventListener("DOMContentLoaded", () => {
-  const menuToggle = document.getElementById("menuToggle");
-  const sidebar = document.getElementById("mobileSidebar");
-  const overlay = document.getElementById("sidebarOverlay");
-  const closeButton = document.getElementById("sidebarClose");
-  const sidebarLinks = document.querySelectorAll(".sidebar-links a");
+const menuToggle = document.getElementById("menuToggle");
+const sidebar = document.getElementById("mobileSidebar");
+const overlay = document.getElementById("sidebarOverlay");
+const closeButton = document.getElementById("sidebarClose");
+const sidebarLinks = document.querySelectorAll(".sidebar-links a");
 
-  function openSidebar() {
-    sidebar.classList.add("open");
-    overlay.classList.add("show");
-    menuToggle.setAttribute("aria-expanded", "true");
-    menuToggle.setAttribute("aria-label", "Close navigation menu");
-    sidebar.setAttribute("aria-hidden", "false");
-    sidebar.removeAttribute("inert");
-    document.body.style.overflow = "hidden";
-    closeButton.focus();
-  }
+// MOBILE SIDEBAR
+function openSidebar() {
+sidebar.classList.add("open");
+overlay.classList.add("show");
+menuToggle.setAttribute("aria-expanded", "true");
+menuToggle.setAttribute("aria-label", "Close navigation menu");
+sidebar.setAttribute("aria-hidden", "false");
+sidebar.removeAttribute("inert");
+document.body.style.overflow = "hidden";
+closeButton.focus();
+}
 
-  function closeSidebar() {
-    sidebar.classList.remove("open");
-    overlay.classList.remove("show");
-    menuToggle.setAttribute("aria-expanded", "false");
-    menuToggle.setAttribute("aria-label", "Open navigation menu");
-    sidebar.setAttribute("aria-hidden", "true");
-    sidebar.setAttribute("inert", "");
-    document.body.style.overflow = "";
-  }
+function closeSidebar() {
+sidebar.classList.remove("open");
+overlay.classList.remove("show");
+menuToggle.setAttribute("aria-expanded", "false");
+menuToggle.setAttribute("aria-label", "Open navigation menu");
+sidebar.setAttribute("aria-hidden", "true");
+sidebar.setAttribute("inert", "");
+document.body.style.overflow = "";
+}
 
-  menuToggle.addEventListener("click", () =>
-    sidebar.classList.contains("open") ? closeSidebar() : openSidebar()
-  );
-  closeButton.addEventListener("click", closeSidebar);
-  overlay.addEventListener("click", closeSidebar);
-  sidebarLinks.forEach(link => link.addEventListener("click", closeSidebar));
+menuToggle.addEventListener("click", () =>
+sidebar.classList.contains("open") ? closeSidebar() : openSidebar()
+);
+closeButton.addEventListener("click", closeSidebar);
+overlay.addEventListener("click", closeSidebar);
+sidebarLinks.forEach(link => link.addEventListener("click", closeSidebar));
 
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && sidebar.classList.contains("open")) {
-      closeSidebar();
-      menuToggle.focus();
+document.addEventListener("keydown", event => {
+if (event.key === "Escape" && sidebar.classList.contains("open")) {
+closeSidebar();
+menuToggle.focus();
+}
+});
+
+// HOMEPAGE STATISTICS
+const counters = document.querySelectorAll(".counter");
+
+async function loadStatistics() {
+try {
+const response = await fetch("${API_URL}/api/homepage/statistics");
+if (!response.ok) throw new Error("HTTP ${response.status}");
+
+  const result = await response.json();
+  if (!result.success) throw new Error("Statistics request failed.");
+
+  counters.forEach(counter => {
+    const value = result.statistics[counter.dataset.stat];
+
+    if (Number.isFinite(value)) {
+      counter.dataset.target = value;
+      counter.textContent = "0";
     }
   });
 
-  // Load and animate real statistics from the backend.
-  const counters = document.querySelectorAll(".counter");
+  counters.forEach(counter => {
+    const target = Number(counter.dataset.target);
+    if (!Number.isFinite(target)) return;
 
-  async function loadStatistics() {
-    try {
-      const response = await fetch(
-        `${API_URL}/api/homepage/statistics`
-      );
+    let animated = false;
+    const observer = new IntersectionObserver((entries, currentObserver) => {
+      if (!entries[0].isIntersecting || animated) return;
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+      animated = true;
+      currentObserver.unobserve(counter);
+
+      const start = performance.now();
+      const duration = 1200;
+
+      function update(now) {
+        const progress = Math.min((now - start) / duration, 1);
+        counter.textContent = Math.floor(target * progress).toLocaleString();
+        if (progress < 1) requestAnimationFrame(update);
       }
 
-      const result = await response.json();
+      requestAnimationFrame(update);
+    }, { threshold: 0.3 });
 
-      if (!result.success) {
-        throw new Error("Statistics request failed.");
-      }
+    observer.observe(counter);
+  });
+} catch (error) {
+  console.error("Unable to load homepage statistics:", error);
+}
 
-      counters.forEach(counter => {
-        const key = counter.dataset.stat;
-        const value = result.statistics[key];
+}
 
-        if (Number.isFinite(value)) {
-          counter.dataset.target = value;
-          counter.textContent = "0";
-        }
-      });
+loadStatistics();
 
-      counters.forEach(counter => {
-        const target = Number(counter.dataset.target);
-        let animated = false;
+// FEATURED WORKERS
+const workersContainer = document.getElementById("featuredWorkers");
+const workersMessage = document.getElementById("featuredWorkersMessage");
 
-        const observer = new IntersectionObserver((entries, currentObserver) => {
-          if (!entries[0].isIntersecting || animated) return;
+function showWorkersMessage(message) {
+if (workersMessage) workersMessage.textContent = message;
+}
 
-          animated = true;
-          currentObserver.unobserve(counter);
+function createWorkerCard(worker) {
+const card = document.createElement("article");
+card.className = "worker-card";
 
-          const duration = 1200;
-          const start = performance.now();
+const name = document.createElement("h3");
+name.className = "worker-name";
+name.textContent = worker.fullName || "Skilled Worker";
 
-          function update(now) {
-            const progress = Math.min((now - start) / duration, 1);
-            counter.textContent = Math.floor(target * progress).toLocaleString();
+const skill = document.createElement("p");
+skill.className = "worker-skill";
+skill.textContent = worker.skill || "Skilled Worker";
 
-            if (progress < 1) requestAnimationFrame(update);
-          }
+const rating = document.createElement("p");
+rating.className = "worker-rating";
+rating.textContent =
+  `★ ${Number(worker.rating || 0).toFixed(1)} (${Number(worker.reviewCount || 0)} reviews)`;
 
-          requestAnimationFrame(update);
-        }, { threshold: 0.3 });
+card.append(name, skill, rating);
+return card;
 
-        observer.observe(counter);
-      });
-    } catch (error) {
-      console.error("Unable to load homepage statistics:", error);
-    }
+}
+
+async function loadFeaturedWorkers(latitude, longitude) {
+try {
+const params = new URLSearchParams({
+latitude: String(latitude),
+longitude: String(longitude)
+});
+
+  const response = await fetch(
+    `${API_URL}/api/homepage/featured-workers?${params}`
+  );
+
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+  const result = await response.json();
+  if (!result.success) throw new Error("Featured workers request failed.");
+
+  workersContainer.replaceChildren();
+
+  if (!Array.isArray(result.workers) || !result.workers.length) {
+    showWorkersMessage("No featured workers are available yet.");
+    return;
   }
 
-  loadStatistics();
+  result.workers.slice(0, 4).forEach(worker =>
+    workersContainer.appendChild(createWorkerCard(worker))
+  );
 
-  // Reveal sections as they enter the viewport.
-  const revealElements = document.querySelectorAll(".reveal");
+  showWorkersMessage(
+    result.workers.length === 1
+      ? "Meet a featured skilled worker."
+      : "Discover top-rated skilled workers near you."
+  );
+} catch (error) {
+  console.error("Unable to load featured workers:", error);
+  showWorkersMessage("Unable to load workers right now. Please try again later.");
+}
 
-  if ("IntersectionObserver" in window) {
-    const revealObserver = new IntersectionObserver((entries, observer) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("show");
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.15 });
+}
 
-    revealElements.forEach(element => revealObserver.observe(element));
-  } else {
-    revealElements.forEach(element => element.classList.add("show"));
-  }
+function findNearbyWorkers() {
+if (!workersContainer || !workersMessage) return;
 
-  document.getElementById("currentYear").textContent = new Date().getFullYear();
+if (!("geolocation" in navigator)) {
+  showWorkersMessage("Your browser does not support location access.");
+  return;
+}
 
-  console.log("SkillConnect homepage JavaScript loaded successfully.");
+showWorkersMessage("Finding skilled workers near you...");
+
+navigator.geolocation.getCurrentPosition(
+  position => loadFeaturedWorkers(
+    position.coords.latitude,
+    position.coords.longitude
+  ),
+  error => {
+    console.warn("Client location unavailable:", error.code);
+    showWorkersMessage(
+      error.code === error.PERMISSION_DENIED
+        ? "Allow location access in your browser to find nearby workers."
+        : "Unable to determine your location. Please try again."
+    );
+  },
+  { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+);
+
+}
+
+findNearbyWorkers();
+
+// REVEAL SECTIONS
+const revealElements = document.querySelectorAll(".reveal");
+
+if ("IntersectionObserver" in window) {
+const revealObserver = new IntersectionObserver((entries, observer) => {
+entries.forEach(entry => {
+if (entry.isIntersecting) {
+entry.target.classList.add("show");
+observer.unobserve(entry.target);
+}
+});
+}, { threshold: 0.15 });
+
+revealElements.forEach(element => revealObserver.observe(element));
+
+} else {
+revealElements.forEach(element => element.classList.add("show"));
+}
+
+// FOOTER YEAR
+document.getElementById("currentYear").textContent = new Date().getFullYear();
+
+console.log("SkillConnect homepage JavaScript loaded successfully.");
 });

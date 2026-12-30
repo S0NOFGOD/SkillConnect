@@ -116,19 +116,19 @@
         </section>
 
         <!-- STATISTICS -->
-<section class="stats" aria-label="SkillConnect statistics">
+        <section class="stats" aria-label="SkillConnect statistics">
 
-    <div class="stat-card">
-        <h2 class="counter" data-stat="workers">0</h2>
-        <p>Skilled Workers</p>
-    </div>
+            <div class="stat-card">
+                <h2 class="counter" data-stat="workers">0</h2>
+                <p>Skilled Workers</p>
+            </div>
 
-    <div class="stat-card">
-        <h2 class="counter" data-stat="clients">0</h2>
-        <p>Happy Clients</p>
-    </div>
+            <div class="stat-card">
+                <h2 class="counter" data-stat="clients">0</h2>
+                <p>Happy Clients</p>
+            </div>
 
-</section>
+        </section>
 
         <!-- HOW IT WORKS -->
         <section class="section reveal">
@@ -165,24 +165,17 @@
 
         </section>
 
-        <!-- POPULAR SKILLS -->
-        <section class="section reveal">
+        <!-- FEATURED WORKERS -->
+        <section class="section reveal" id="featuredWorkersSection">
 
-            <h2>Popular Skills</h2>
+            <h2>Top-Rated Workers Near You</h2>
 
-            <div class="skills">
+            <p id="featuredWorkersMessage" role="status" aria-live="polite">
+                Finding skilled workers near you...
+            </p>
 
-                <span>Electrician</span>
-                <span>Plumber</span>
-                <span>Mechanic</span>
-                <span>Welder</span>
-                <span>Painter</span>
-                <span>Carpenter</span>
-                <span>Barber</span>
-                <span>Tailor</span>
-                <span>Cleaner</span>
-                <span>Generator Repair</span>
-
+            <div class="skills featured-workers" id="featuredWorkers">
+                <!-- Worker cards are loaded from the backend. -->
             </div>
 
         </section>
@@ -252,7 +245,6 @@
     </footer>
 
     <script src="config.js"></script>
-
     <script src="script.js"></script>
 
 </body>
