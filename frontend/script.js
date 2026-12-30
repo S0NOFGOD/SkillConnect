@@ -48,8 +48,8 @@ const counters = document.querySelectorAll(".counter");
 
 async function loadStatistics() {
 try {
-const response = await fetch("${API_URL}/api/homepage/statistics");
-if (!response.ok) throw new Error("HTTP ${response.status}");
+const response = await fetch(`${API_URL}/api/homepage/statistics");
+if (!response.ok) throw new Error("HTTP ${response.status}`);
 
   const result = await response.json();
   if (!result.success) throw new Error("Statistics request failed.");
