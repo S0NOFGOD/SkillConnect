@@ -1,224 +1,96 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>SkillConnect | Find Trusted Skilled Workers Near You</title>
 
-    <title>SkillConnect | Find Trusted Skilled Workers Near You</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 
-    <link rel="stylesheet" href="style.css">
-</head>
+</head><body><!-- HEADER AND NAVIGATION -->
+<header class="header">
+    <nav class="navbar" aria-label="Main navigation">
 
-<body>
+        <a href="/" class="logo">SKILLCONNECT</a>
 
-    <!-- HEADER AND NAVIGATION -->
-    <header class="header">
-        <nav class="navbar" aria-label="Main navigation">
-
-            <a href="/" class="logo">SKILLCONNECT</a>
-
-            <div class="nav-links">
-                <a href="./about/index.html">About us</a>
-                <a href="./contact/index.html">Contact us</a>
-                <a href="./services/index.html">Find a worker</a>
-                <a href="./worker-authentication/index.html">Become a worker</a>
-            </div>
-
-            <button
-                type="button"
-                class="menu-toggle"
-                id="menuToggle"
-                aria-label="Open navigation menu"
-                aria-expanded="false"
-                aria-controls="mobileSidebar"
-            >
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
-
-        </nav>
-    </header>
-
-    <!-- MOBILE SIDEBAR -->
-    <div
-        class="sidebar-overlay"
-        id="sidebarOverlay"
-        aria-hidden="true"
-    ></div>
-
-    <aside
-        class="mobile-sidebar"
-        id="mobileSidebar"
-        aria-label="Mobile navigation"
-        aria-hidden="true"
-        inert
-    >
-
-        <div class="sidebar-header">
-            <span class="sidebar-title">Menu</span>
-
-            <button
-                type="button"
-                class="sidebar-close"
-                id="sidebarClose"
-                aria-label="Close navigation menu"
-            >
-                ×
-            </button>
-        </div>
-
-        <nav class="sidebar-links">
+        <div class="nav-links">
             <a href="./about/index.html">About us</a>
             <a href="./contact/index.html">Contact us</a>
             <a href="./services/index.html">Find a worker</a>
             <a href="./worker-authentication/index.html">Become a worker</a>
-        </nav>
+        </div>
 
-    </aside>
+        <button
+            type="button"
+            class="menu-toggle"
+            id="menuToggle"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="mobileSidebar"
+        >
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
 
-    <!-- MAIN CONTENT -->
-    <main>
+    </nav>
+</header>
 
-        <!-- HERO SECTION -->
-        <section class="hero">
+<!-- MOBILE SIDEBAR -->
+<div
+    class="sidebar-overlay"
+    id="sidebarOverlay"
+    aria-hidden="true"
+></div>
 
-            <div class="hero-content">
+<aside
+    class="mobile-sidebar"
+    id="mobileSidebar"
+    aria-label="Mobile navigation"
+    aria-hidden="true"
+    inert
+>
 
-                <h1>
-                    Find Trusted <span>Skilled Workers</span> Near You
-                </h1>
+    <div class="sidebar-header">
+        <span class="sidebar-title">Menu</span>
 
-                <p>
-                    SkillConnect connects clients with verified skilled
-                    workers nearby while helping workers grow through bookings.
-                </p>
+        <button
+            type="button"
+            class="sidebar-close"
+            id="sidebarClose"
+            aria-label="Close navigation menu"
+        >
+            ×
+        </button>
+    </div>
 
-                <div class="hero-buttons">
+    <nav class="sidebar-links">
+        <a href="./about/index.html">About us</a>
+        <a href="./contact/index.html">Contact us</a>
+        <a href="./services/index.html">Find a worker</a>
+        <a href="./worker-authentication/index.html">Become a worker</a>
+    </nav>
 
-                    <a href="/services/" class="client-btn">
-                        Find a worker
-                    </a>
+</aside>
 
-                    <a href="/worker-authentication/" class="worker-btn">
-                        Become a worker
-                    </a>
+<!-- MAIN CONTENT -->
+<main>
 
-                </div>
+    <!-- HERO SECTION -->
+    <section class="hero">
 
-            </div>
+        <div class="hero-content">
 
-        </section>
-
-        <!-- STATISTICS -->
-        <section class="stats" aria-label="SkillConnect statistics">
-
-            <div class="stat-card">
-                <h2 class="counter" data-stat="workers">0</h2>
-                <p>Skilled Workers</p>
-            </div>
-
-            <div class="stat-card">
-                <h2 class="counter" data-stat="clients">0</h2>
-                <p>Happy Clients</p>
-            </div>
-
-        </section>
-
-        <!-- HOW IT WORKS -->
-        <section class="section reveal">
-
-            <h2>How SkillConnect Works</h2>
-
-            <div class="cards">
-
-                <article class="card">
-                    <div class="icon">👤</div>
-                    <h3>Create Account</h3>
-                    <p>
-                        Register as a worker or client in a few simple steps.
-                    </p>
-                </article>
-
-                <article class="card">
-                    <div class="icon">🔍</div>
-                    <h3>Find Workers</h3>
-                    <p>
-                        Search verified professionals based on skills and location.
-                    </p>
-                </article>
-
-                <article class="card">
-                    <div class="icon">💳</div>
-                    <h3>Contact Workers</h3>
-                    <p>
-                        Contact workers safely through SkillConnect.
-                    </p>
-                </article>
-
-            </div>
-
-        </section>
-
-        <!-- FEATURED WORKERS -->
-        <section class="section reveal" id="featuredWorkersSection">
-
-            <h2>Top-Rated Workers Near You</h2>
-
-            <p id="featuredWorkersMessage" role="status" aria-live="polite">
-                Finding skilled workers near you...
-            </p>
-
-            <div class="skills featured-workers" id="featuredWorkers">
-                <!-- Worker cards are loaded from the backend. -->
-            </div>
-
-        </section>
-
-        <!-- WHY CHOOSE SKILLCONNECT -->
-        <section class="section reveal">
-
-            <h2>Why Choose SkillConnect?</h2>
-
-            <div class="cards">
-
-                <article class="card">
-                    <h3>✓ Triple Verification</h3>
-                    <p>
-                        Email, phone and admin verification increase trust.
-                    </p>
-                </article>
-
-                <article class="card">
-                    <h3>⭐ Honest Reviews</h3>
-                    <p>
-                        See customer ratings before hiring.
-                    </p>
-                </article>
-
-                <article class="card">
-                    <h3>📍 Nearby Workers</h3>
-                    <p>
-                        Find and contact professionals close to your location.
-                    </p>
-                </article>
-
-            </div>
-
-        </section>
-
-        <!-- CALL TO ACTION -->
-        <section class="cta reveal">
-
-            <h2>Ready To Start?</h2>
+            <h1>
+                Find Trusted <span>Skilled Workers</span> Near You
+            </h1>
 
             <p>
-                Join workers and clients already using SkillConnect.
+                SkillConnect connects clients with verified skilled
+                workers nearby while helping workers grow through bookings.
             </p>
 
             <div class="hero-buttons">
@@ -233,19 +105,144 @@
 
             </div>
 
-        </section>
+        </div>
 
-    </main>
+    </section>
 
-    <!-- FOOTER -->
-    <footer>
+    <!-- STATISTICS -->
+    <section class="stats" aria-label="SkillConnect statistics">
+
+        <div class="stat-card">
+            <h2 class="counter" data-stat="workers">Loading...</h2>
+            <p>Skilled Workers</p>
+        </div>
+
+        <div class="stat-card">
+            <h2 class="counter" data-stat="clients">Loading...</h2>
+            <p>Happy Clients</p>
+        </div>
+
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section reveal">
+
+        <h2>How SkillConnect Works</h2>
+
+        <div class="cards">
+
+            <article class="card">
+                <div class="icon">👤</div>
+                <h3>Create Account</h3>
+                <p>
+                    Register as a worker or client in a few simple steps.
+                </p>
+            </article>
+
+            <article class="card">
+                <div class="icon">🔍</div>
+                <h3>Find Workers</h3>
+                <p>
+                    Search verified professionals based on skills and location.
+                </p>
+            </article>
+
+            <article class="card">
+                <div class="icon">💳</div>
+                <h3>Contact Workers</h3>
+                <p>
+                    Contact workers safely through SkillConnect.
+                </p>
+            </article>
+
+        </div>
+
+    </section>
+
+    <!-- FEATURED WORKERS -->
+    <section class="section reveal" id="featuredWorkersSection">
+
+        <h2>Workers Near You</h2>
+
+        <p
+            id="featuredWorkersMessage"
+            role="status"
+            aria-live="polite"
+            hidden
+        ></p>
+
+        <div class="skills featured-workers" id="featuredWorkers">
+            <!-- Worker cards are loaded from the backend. -->
+        </div>
+
+    </section>
+
+    <!-- WHY CHOOSE SKILLCONNECT -->
+    <section class="section reveal">
+
+        <h2>Why Choose SkillConnect?</h2>
+
+        <div class="cards">
+
+            <article class="card">
+                <h3>✓ Triple Verification</h3>
+                <p>
+                    Email, phone and admin verification increase trust.
+                </p>
+            </article>
+
+            <article class="card">
+                <h3>⭐ Honest Reviews</h3>
+                <p>
+                    See customer ratings before hiring.
+                </p>
+            </article>
+
+            <article class="card">
+                <h3>📍 Nearby Workers</h3>
+                <p>
+                    Find and contact professionals close to your location.
+                </p>
+            </article>
+
+        </div>
+
+    </section>
+
+    <!-- CALL TO ACTION -->
+    <section class="cta reveal">
+
+        <h2>Ready To Start?</h2>
+
         <p>
-            © <span id="currentYear"></span> SkillConnect. All rights reserved.
+            Join workers and clients already using SkillConnect.
         </p>
-    </footer>
 
-    <script src="config.js"></script>
-    <script src="script.js"></script>
+        <div class="hero-buttons">
+
+            <a href="/services/" class="client-btn">
+                Find a worker
+            </a>
+
+            <a href="/worker-authentication/" class="worker-btn">
+                Become a worker
+            </a>
+
+        </div>
+
+    </section>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+    <p>
+        © <span id="currentYear"></span> SkillConnect. All rights reserved.
+    </p>
+</footer>
+
+<script src="config.js"></script>
+<script src="script.js"></script>
 
 </body>
 </html>

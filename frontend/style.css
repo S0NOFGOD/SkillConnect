@@ -497,3 +497,38 @@ footer {
 /* FINAL LOGO AND HERO COLOR */
 
 .logo, .hero h1 span { color: #15803d !important; }
+
+/* Nearby workers: tighter heading and card spacing */
+#featuredWorkersSection {
+padding-top: 24px;
+padding-bottom: 24px;
+}
+
+#featuredWorkersSection h2 {
+margin-bottom: 12px;
+}
+
+#featuredWorkersSection #featuredWorkersMessage:empty {
+display: none;
+}
+
+#featuredWorkersSection .featured-workers {
+margin-top: 0;
+}
+
+/* Nearby workers loading spinner */
+.workers-loading-spinner {
+width: 30px;
+height: 30px;
+margin: 8px auto;
+border: 3px solid #e5e7eb;
+border-top-color: #2563eb;
+border-radius: 50%;
+animation: workers-spin 0.8s linear infinite;
+}
+
+@keyframes workers-spin {
+to {
+transform: rotate(360deg);
+}
+}

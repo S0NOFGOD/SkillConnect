@@ -112,6 +112,9 @@ async function loadStatistics() {
         });
     } catch (error) {
         console.error("Unable to load homepage statistics:", error);
+        counters.forEach(counter => {
+            counter.textContent = "—";
+        });
     }
 }
 
@@ -124,7 +127,20 @@ const workersMessage = document.getElementById("featuredWorkersMessage");
 function showWorkersMessage(message) {
     if (workersMessage) {
         workersMessage.textContent = message;
+        workersMessage.hidden = !message;
     }
+}
+
+function showWorkersSpinner() {
+    workersContainer.replaceChildren();
+
+    const spinner = document.createElement("div");
+    spinner.className = "workers-loading-spinner";
+    spinner.setAttribute("role", "status");
+    spinner.setAttribute("aria-label", "Loading nearby workers");
+
+    workersContainer.appendChild(spinner);
+    showWorkersMessage("");
 }
 
 function createWorkerCard(worker) {
@@ -150,6 +166,8 @@ function createWorkerCard(worker) {
 }
 
 async function loadFeaturedWorkers(latitude, longitude) {
+    showWorkersSpinner();
+
     try {
         const params = new URLSearchParams({
             latitude: String(latitude),
@@ -173,7 +191,7 @@ async function loadFeaturedWorkers(latitude, longitude) {
         workersContainer.replaceChildren();
 
         if (!Array.isArray(result.workers) || !result.workers.length) {
-            showWorkersMessage("No featured workers are available yet.");
+            showWorkersMessage("No workers available yet.");
             return;
         }
 
@@ -181,16 +199,11 @@ async function loadFeaturedWorkers(latitude, longitude) {
             workersContainer.appendChild(createWorkerCard(worker))
         );
 
-        showWorkersMessage(
-            result.workers.length === 1
-                ? "Meet a featured skilled worker."
-                : "Discover top-rated skilled workers near you."
-        );
+        showWorkersMessage("");
     } catch (error) {
         console.error("Unable to load featured workers:", error);
-        showWorkersMessage(
-            "Unable to load workers right now. Please try again later."
-        );
+        workersContainer.replaceChildren();
+        showWorkersMessage("Unable to load workers. Please try again later.");
     }
 }
 
@@ -204,7 +217,7 @@ function findNearbyWorkers() {
         return;
     }
 
-    showWorkersMessage("Finding skilled workers near you...");
+    showWorkersSpinner();
 
     navigator.geolocation.getCurrentPosition(
         position => loadFeaturedWorkers(
@@ -216,7 +229,7 @@ function findNearbyWorkers() {
 
             showWorkersMessage(
                 error.code === error.PERMISSION_DENIED
-                    ? "Allow location access in your browser to find nearby workers."
+                    ? "Allow location access to find nearby workers."
                     : "Unable to determine your location. Please try again."
             );
         },
