@@ -1,6 +1,5 @@
 "use strict";
 
-
 // ==========================
 // API CONFIGURATION
 // ==========================
@@ -11,26 +10,25 @@ const PRODUCTION_API_URL = "https://skillconnect-qjhr.onrender.com";
 const REFRESH_TOKEN_ENDPOINT = "/api/auth/refresh";
 
 const isDevelopment =
-    window.location.hostname === "localhost" ||
-    window.location.hostname === "127.0.0.1";
+window.location.hostname === "localhost" ||
+window.location.hostname === "127.0.0.1";
 
 const API_URL = isDevelopment
-    ? DEVELOPMENT_API_URL
-    : PRODUCTION_API_URL;
-
+? DEVELOPMENT_API_URL
+: PRODUCTION_API_URL;
 
 // ==========================
 // API ENDPOINT
 // ==========================
 
 function API_ENDPOINT(path) {
-    const cleanPath = path.startsWith("/")
-        ? path
-        : `/${path}`;
+const cleanPath = path.startsWith("/")
+? path
+: `/${path}`;
 
-    return `${API_URL}${cleanPath}`;
+return `${API_URL}${cleanPath}`;
+
 }
-
 
 // ==========================
 // REFRESH TOKEN
@@ -39,123 +37,112 @@ function API_ENDPOINT(path) {
 let refreshTokenPromise = null;
 
 async function refreshAccessToken() {
+if (refreshTokenPromise) return refreshTokenPromise;
 
-    if (refreshTokenPromise) return refreshTokenPromise;
-
-    refreshTokenPromise = (async () => {
-
-        try {
-
-            const response = await fetch(
-                API_ENDPOINT(REFRESH_TOKEN_ENDPOINT),
-                {
-                    method: "POST",
-                    credentials: "include"
-                }
-            );
-
-            if (!response.ok) {
-
-                window.dispatchEvent(
-                    new CustomEvent("authSessionExpired")
-                );
-
-                return false;
+refreshTokenPromise = (async () => {
+    try {
+        const response = await fetch(
+            API_ENDPOINT(REFRESH_TOKEN_ENDPOINT),
+            {
+                method: "POST",
+                credentials: "include",
+                cache: "no-store"
             }
+        );
 
-            window.dispatchEvent(
-                new CustomEvent("accessTokenRefreshed")
-            );
-
-            return true;
-
-        } catch (error) {
-
-            console.error("Refresh token request failed:", error);
-
+        if (!response.ok) {
             window.dispatchEvent(
                 new CustomEvent("authSessionExpired")
             );
-
             return false;
-
-        } finally {
-
-            refreshTokenPromise = null;
         }
 
-    })();
+        window.dispatchEvent(
+            new CustomEvent("accessTokenRefreshed")
+        );
 
-    return refreshTokenPromise;
+        return true;
+    } catch (error) {
+        console.error("Refresh token request failed:", error);
+
+        window.dispatchEvent(
+            new CustomEvent("authSessionExpired")
+        );
+
+        return false;
+    } finally {
+        refreshTokenPromise = null;
+    }
+})();
+
+return refreshTokenPromise;
+
 }
-
 
 // ==========================
 // API REQUEST
 // ==========================
 
 async function API_REQUEST(path, options = {}) {
-    const requestOptions = {
-        ...options,
-        credentials: "include",
-        headers: {
-            ...(options.headers || {})
-        }
-    };
+const requestOptions = {
+...options,
+credentials: "include",
+cache: "no-store",
+headers: {
+...(options.headers || {})
+}
+};
 
-    const response = await fetch(
-        API_ENDPOINT(path),
-        requestOptions
+const response = await fetch(
+    API_ENDPOINT(path),
+    requestOptions
+);
+
+if (response.status !== 401) return response;
+
+const refreshed = await refreshAccessToken();
+
+if (!refreshed) return response;
+
+const retryResponse = await fetch(
+    API_ENDPOINT(path),
+    requestOptions
+);
+
+if (retryResponse.status === 401) {
+    window.dispatchEvent(
+        new CustomEvent("authSessionExpired")
     );
-
-    if (response.status !== 401) return response;
-
-    const refreshed = await refreshAccessToken();
-
-    if (!refreshed) return response;
-
-    const retryResponse = await fetch(
-        API_ENDPOINT(path),
-        requestOptions
-    );
-
-    if (retryResponse.status === 401) {
-        window.dispatchEvent(
-            new CustomEvent("authSessionExpired")
-        );
-    }
-
-    return retryResponse;
 }
 
+return retryResponse;
+
+}
 
 // ==========================
 // AUTH EVENTS
 // ==========================
 
 window.addEventListener(
-    "accessTokenRefreshed",
-    () => {
-        console.log("SkillConnect access token refreshed.");
-    }
+"accessTokenRefreshed",
+() => {
+console.log("SkillConnect access token refreshed.");
+}
 );
 
 window.addEventListener(
-    "authSessionExpired",
-    () => {
-        console.warn("SkillConnect authentication session expired.");
-    }
+"authSessionExpired",
+() => {
+console.warn("SkillConnect authentication session expired.");
+}
 );
-
 
 // ==========================
 // ENVIRONMENT
 // ==========================
 
 console.log(
-    `SkillConnect API environment: ${
-        isDevelopment ? "DEVELOPMENT" : "PRODUCTION"
-    }`
+`SkillConnect API environment: ${ isDevelopment ? "DEVELOPMENT" : "PRODUCTION" }`
 );
 
 console.log(`SkillConnect API URL: ${API_URL}`);
