@@ -40,30 +40,66 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Animate statistics when they enter the viewport.
-  document.querySelectorAll(".counter").forEach(counter => {
-    const target = Number(counter.dataset.target);
-    let animated = false;
+  // Load and animate real statistics from the backend.
+  const counters = document.querySelectorAll(".counter");
 
-    const observer = new IntersectionObserver((entries, currentObserver) => {
-      if (!entries[0].isIntersecting || animated) return;
-      animated = true;
-      currentObserver.unobserve(counter);
+  async function loadStatistics() {
+    try {
+      const response = await fetch(
+        `${API_URL}/api/homepage/statistics`
+      );
 
-      const duration = 1200;
-      const start = performance.now();
-
-      function update(now) {
-        const progress = Math.min((now - start) / duration, 1);
-        counter.textContent = Math.floor(target * progress).toLocaleString();
-        if (progress < 1) requestAnimationFrame(update);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
       }
 
-      requestAnimationFrame(update);
-    }, { threshold: 0.3 });
+      const result = await response.json();
 
-    observer.observe(counter);
-  });
+      if (!result.success) {
+        throw new Error("Statistics request failed.");
+      }
+
+      counters.forEach(counter => {
+        const key = counter.dataset.stat;
+        const value = result.statistics[key];
+
+        if (Number.isFinite(value)) {
+          counter.dataset.target = value;
+          counter.textContent = "0";
+        }
+      });
+
+      counters.forEach(counter => {
+        const target = Number(counter.dataset.target);
+        let animated = false;
+
+        const observer = new IntersectionObserver((entries, currentObserver) => {
+          if (!entries[0].isIntersecting || animated) return;
+
+          animated = true;
+          currentObserver.unobserve(counter);
+
+          const duration = 1200;
+          const start = performance.now();
+
+          function update(now) {
+            const progress = Math.min((now - start) / duration, 1);
+            counter.textContent = Math.floor(target * progress).toLocaleString();
+
+            if (progress < 1) requestAnimationFrame(update);
+          }
+
+          requestAnimationFrame(update);
+        }, { threshold: 0.3 });
+
+        observer.observe(counter);
+      });
+    } catch (error) {
+      console.error("Unable to load homepage statistics:", error);
+    }
+  }
+
+  loadStatistics();
 
   // Reveal sections as they enter the viewport.
   const revealElements = document.querySelectorAll(".reveal");

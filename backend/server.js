@@ -47,6 +47,9 @@ const createAdmin = require("./controllers/create-admin");
 // CONTACT ROUTE
 const contactRoutes = require("./routes/contact");
 
+// HOMEPAGE STATISTICS ROUTE
+const homepageRoutes = require("./routes/homepage");
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -204,7 +207,11 @@ app.use(
     workerPaymentPageRoutes
 );
 
-/* 10. 404 ERROR */
+/* 10. HOMEPAGE STATISTICS ROUTES */
+
+app.use("/api/homepage", homepageRoutes);
+
+/* 11. 404 ERROR */
 
 app.use((req, res) => {
     res.status(404).json({
@@ -213,7 +220,7 @@ app.use((req, res) => {
     });
 });
 
-/* 11. GLOBAL ERROR HANDLER */
+/* 12. GLOBAL ERROR HANDLER */
 
 app.use((error, req, res, next) => {
     console.error("Server Error:", error);
@@ -235,7 +242,7 @@ app.use((error, req, res, next) => {
     });
 });
 
-/* 12. START SERVER */
+/* 13. START SERVER */
 
 const startServer = async () => {
     try {
