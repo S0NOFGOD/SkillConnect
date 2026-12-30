@@ -95,7 +95,6 @@ async function refreshAccessToken() {
 // ==========================
 
 async function API_REQUEST(path, options = {}) {
-
     const requestOptions = {
         ...options,
         credentials: "include",
@@ -104,7 +103,7 @@ async function API_REQUEST(path, options = {}) {
         }
     };
 
-    let response = await fetch(
+    const response = await fetch(
         API_ENDPOINT(path),
         requestOptions
     );
@@ -115,12 +114,18 @@ async function API_REQUEST(path, options = {}) {
 
     if (!refreshed) return response;
 
-    response = await fetch(
+    const retryResponse = await fetch(
         API_ENDPOINT(path),
         requestOptions
     );
 
-    return response;
+    if (retryResponse.status === 401) {
+        window.dispatchEvent(
+            new CustomEvent("authSessionExpired")
+        );
+    }
+
+    return retryResponse;
 }
 
 
