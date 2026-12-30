@@ -109,17 +109,26 @@
 
     </section>
 
-    <!-- STATISTICS -->
-    <section class="stats" aria-label="SkillConnect statistics">
+    <!-- FEATURED WORKERS -->
+    <section class="section reveal" id="featuredWorkersSection">
 
-        <div class="stat-card">
-            <h2 class="counter" data-stat="workers">Loading...</h2>
-            <p>Skilled Workers</p>
+        <h2>Workers Near You</h2>
+
+        <p
+            id="featuredWorkersMessage"
+            role="status"
+            aria-live="polite"
+            hidden
+        ></p>
+
+        <div class="skills featured-workers" id="featuredWorkers">
+            <!-- Worker cards are loaded from the backend. -->
         </div>
 
-        <div class="stat-card">
-            <h2 class="counter" data-stat="clients">Loading...</h2>
-            <p>Happy Clients</p>
+        <div class="featured-workers-footer" id="featuredWorkersFooter" hidden>
+            <a href="./client-authentication/index.html" class="see-more-workers">
+                See More
+            </a>
         </div>
 
     </section>
@@ -158,31 +167,7 @@
         </div>
 
     </section>
-
-    <!-- FEATURED WORKERS -->
-    <section class="section reveal" id="featuredWorkersSection">
-
-        <h2>Workers Near You</h2>
-
-        <p
-            id="featuredWorkersMessage"
-            role="status"
-            aria-live="polite"
-            hidden
-        ></p>
-
-        <div class="skills featured-workers" id="featuredWorkers">
-            <!-- Worker cards are loaded from the backend. -->
-        </div>
-
-        <div class="featured-workers-footer" id="featuredWorkersFooter" hidden>
-            <a href="./client-authentication/index.html" class="see-more-workers">
-                See More
-            </a>
-        </div>
-
-    </section>
-
+    
     <!-- WHY CHOOSE SKILLCONNECT -->
     <section class="section reveal">
 
