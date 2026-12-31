@@ -39,6 +39,39 @@ const calculateDistance = (lat1, lon1, lat2, lon2) => {
         Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 };
 
+// Convert a stored profile photo value into a usable URL.
+const getProfilePhotoUrl = (profilePhoto) => {
+    if (
+        typeof profilePhoto !== "string" ||
+        !profilePhoto.trim()
+    ) {
+        return null;
+    }
+
+    const photo = profilePhoto.trim();
+
+    // Already a complete URL.
+    if (/^https?:\/\//i.test(photo)) {
+        return photo;
+    }
+
+    // Cloudinary public IDs can be converted into delivery URLs.
+    if (process.env.CLOUDINARY_CLOUD_NAME) {
+        const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+
+        const publicId = photo
+            .replace(/^\/+/, "")
+            .replace(/^image\/upload\//, "")
+            .replace(/^v\d+\//, "");
+
+        return `https://res.cloudinary.com/${cloudName}/image/upload/${publicId}`;
+    }
+
+    // No reliable URL can be constructed for a relative path
+    // without knowing the server's public base URL.
+    return null;
+};
+
 // Retrieve highly rated workers near the client.
 const getFeaturedWorkers = async (req, res) => {
     try {
@@ -64,7 +97,7 @@ const getFeaturedWorkers = async (req, res) => {
             longitude: { $ne: null, $exists: true },
             profileCompleted: true
         })
-            .select("fullName latitude longitude skills services")
+            .select("fullName profilePhoto latitude longitude skills services")
             .lean();
 
         const rankedWorkers = workers.map(worker => {
@@ -90,6 +123,7 @@ const getFeaturedWorkers = async (req, res) => {
             return {
                 id: worker._id,
                 fullName: worker.fullName,
+                profilePhoto: getProfilePhotoUrl(worker.profilePhoto),
                 skill: worker.skills?.[0] ||
                     worker.services?.[0]?.skill || "Skilled Worker",
                 rating: Number(averageRating.toFixed(1)),

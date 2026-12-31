@@ -1,284 +1,540 @@
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
-const menuToggle = document.getElementById("menuToggle");
-const sidebar = document.getElementById("mobileSidebar");
-const overlay = document.getElementById("sidebarOverlay");
-const closeButton = document.getElementById("sidebarClose");
-const sidebarLinks = document.querySelectorAll(".sidebar-links a");
+    // =========================================
+    // ELEMENTS
+    // =========================================
 
-// MOBILE SIDEBAR
-function openSidebar() {
-    sidebar.classList.add("open");
-    overlay.classList.add("show");
-    menuToggle.setAttribute("aria-expanded", "true");
-    menuToggle.setAttribute("aria-label", "Close navigation menu");
-    sidebar.setAttribute("aria-hidden", "false");
-    sidebar.removeAttribute("inert");
-    document.body.style.overflow = "hidden";
-    closeButton.focus();
-}
+    const menuToggle = document.getElementById("menuToggle");
+    const sidebar = document.getElementById("mobileSidebar");
+    const overlay = document.getElementById("sidebarOverlay");
+    const closeButton = document.getElementById("sidebarClose");
 
-function closeSidebar() {
-    sidebar.classList.remove("open");
-    overlay.classList.remove("show");
-    menuToggle.setAttribute("aria-expanded", "false");
-    menuToggle.setAttribute("aria-label", "Open navigation menu");
-    sidebar.setAttribute("aria-hidden", "true");
-    sidebar.setAttribute("inert", "");
-    document.body.style.overflow = "";
-}
+    const sidebarLinks = document.querySelectorAll(".sidebar-links a");
 
-menuToggle.addEventListener("click", () =>
-    sidebar.classList.contains("open") ? closeSidebar() : openSidebar()
-);
+    const workersContainer = document.getElementById("featuredWorkers");
+    const workersMessage = document.getElementById(
+        "featuredWorkersMessage"
+    );
+    const workersLoading = document.getElementById(
+        "featuredWorkersLoading"
+    );
+    const workersFooter = document.getElementById(
+        "featuredWorkersFooter"
+    );
 
-closeButton.addEventListener("click", closeSidebar);
-overlay.addEventListener("click", closeSidebar);
-sidebarLinks.forEach(link =>
-    link.addEventListener("click", closeSidebar)
-);
+    // =========================================
+    // MOBILE SIDEBAR
+    // =========================================
 
-document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && sidebar.classList.contains("open")) {
-        closeSidebar();
-        menuToggle.focus();
+    function openSidebar() {
+        sidebar.classList.add("open");
+        overlay.classList.add("show");
+
+        menuToggle.setAttribute("aria-expanded", "true");
+        menuToggle.setAttribute(
+            "aria-label",
+            "Close navigation menu"
+        );
+
+        sidebar.setAttribute("aria-hidden", "false");
+        sidebar.removeAttribute("inert");
+
+        overlay.setAttribute("aria-hidden", "false");
+
+        document.body.style.overflow = "hidden";
+
+        closeButton.focus();
     }
-});
 
-// HOMEPAGE STATISTICS
-const counters = document.querySelectorAll(".counter");
+    function closeSidebar() {
+        sidebar.classList.remove("open");
+        overlay.classList.remove("show");
 
-async function loadStatistics() {
-    try {
-        const response = await fetch(`${API_URL}/api/homepage/statistics`);
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute(
+            "aria-label",
+            "Open navigation menu"
+        );
 
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
+        sidebar.setAttribute("aria-hidden", "true");
+        sidebar.setAttribute("inert", "");
 
-        const result = await response.json();
+        overlay.setAttribute("aria-hidden", "true");
 
-        if (!result.success) {
-            throw new Error("Statistics request failed.");
-        }
-
-        counters.forEach(counter => {
-            const value = result.statistics[counter.dataset.stat];
-
-            if (Number.isFinite(value)) {
-                counter.dataset.target = value;
-                counter.textContent = "0";
-            }
-        });
-
-        counters.forEach(counter => {
-            const target = Number(counter.dataset.target);
-            if (!Number.isFinite(target)) return;
-
-            let animated = false;
-
-            const observer = new IntersectionObserver(
-                (entries, currentObserver) => {
-                    if (!entries[0].isIntersecting || animated) return;
-
-                    animated = true;
-                    currentObserver.unobserve(counter);
-
-                    const start = performance.now();
-                    const duration = 1200;
-
-                    function update(now) {
-                        const progress = Math.min(
-                            (now - start) / duration,
-                            1
-                        );
-
-                        counter.textContent = Math.floor(
-                            target * progress
-                        ).toLocaleString();
-
-                        if (progress < 1) {
-                            requestAnimationFrame(update);
-                        }
-                    }
-
-                    requestAnimationFrame(update);
-                },
-                { threshold: 0.3 }
-            );
-
-            observer.observe(counter);
-        });
-    } catch (error) {
-        console.error("Unable to load homepage statistics:", error);
-        counters.forEach(counter => {
-            counter.textContent = "—";
-        });
+        document.body.style.overflow = "";
     }
-}
 
-loadStatistics();
+    menuToggle.addEventListener("click", () => {
+        if (sidebar.classList.contains("open")) {
+            closeSidebar();
+        } else {
+            openSidebar();
+        }
+    });
 
-// FEATURED WORKERS
-const workersContainer = document.getElementById("featuredWorkers");
-const workersMessage = document.getElementById("featuredWorkersMessage");
-const workersFooter = document.getElementById("featuredWorkersFooter");
+    closeButton.addEventListener("click", closeSidebar);
+    overlay.addEventListener("click", closeSidebar);
 
-function showWorkersMessage(message) {
-    if (workersMessage) {
+    sidebarLinks.forEach(link => {
+        link.addEventListener("click", closeSidebar);
+    });
+
+    document.addEventListener("keydown", event => {
+        if (
+            event.key === "Escape" &&
+            sidebar.classList.contains("open")
+        ) {
+            closeSidebar();
+            menuToggle.focus();
+        }
+    });
+
+    // =========================================
+    // WORKER DISPLAY HELPERS
+    // =========================================
+
+    function showWorkersMessage(message = "") {
         workersMessage.textContent = message;
         workersMessage.hidden = !message;
     }
-}
 
-function showWorkersSpinner() {
-    workersContainer.replaceChildren();
-    workersFooter.hidden = true;
-
-    const spinner = document.createElement("div");
-    spinner.className = "workers-loading-spinner";
-    spinner.setAttribute("role", "status");
-    spinner.setAttribute("aria-label", "Loading nearby workers");
-
-    workersContainer.appendChild(spinner);
-    showWorkersMessage("");
-}
-
-function createWorkerCard(worker) {
-    const card = document.createElement("article");
-    card.className = "worker-card";
-
-    const name = document.createElement("h3");
-    name.className = "worker-name";
-    name.textContent = worker.fullName || "Skilled Worker";
-
-    const skill = document.createElement("p");
-    skill.className = "worker-skill";
-    skill.textContent = worker.skill || "Skilled Worker";
-
-    const rating = document.createElement("p");
-    rating.className = "worker-rating";
-    rating.textContent =
-        `★ ${Number(worker.rating || 0).toFixed(1)} (${Number(worker.reviewCount || 0)} reviews)`;
-
-    card.append(name, skill, rating);
-
-    return card;
-}
-
-async function loadFeaturedWorkers(latitude, longitude) {
-    showWorkersSpinner();
-
-    try {
-        const params = new URLSearchParams({
-            latitude: String(latitude),
-            longitude: String(longitude)
-        });
-
-        const response = await fetch(
-            `${API_URL}/api/homepage/featured-workers?${params}`
-        );
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-
-        const result = await response.json();
-
-        if (!result.success) {
-            throw new Error("Featured workers request failed.");
-        }
-
+    function showWorkersLoading() {
         workersContainer.replaceChildren();
+        workersLoading.hidden = false;
+        workersFooter.hidden = true;
 
-        if (!Array.isArray(result.workers) || !result.workers.length) {
-            workersFooter.hidden = true;
-            showWorkersMessage("No workers available yet.");
-            return;
-        }
-
-        result.workers.slice(0, 4).forEach(worker =>
-            workersContainer.appendChild(createWorkerCard(worker))
-        );
-
-        workersFooter.hidden = false;
         showWorkersMessage("");
-    } catch (error) {
-        console.error("Unable to load featured workers:", error);
-        workersContainer.replaceChildren();
-        workersFooter.hidden = true;
-        showWorkersMessage("Unable to load workers. Please try again later.");
     }
-}
 
-function findNearbyWorkers() {
-    if (!workersContainer || !workersMessage) return;
+    function hideWorkersLoading() {
+        workersLoading.hidden = true;
+    }
 
-    if (!("geolocation" in navigator)) {
-        workersFooter.hidden = true;
-        showWorkersMessage(
-            "Your browser does not support location access."
+    function getWorkerName(worker) {
+        return (
+            worker.fullName ||
+            worker.name ||
+            worker.firstName ||
+            "Skilled Worker"
         );
-        return;
     }
 
-    showWorkersSpinner();
+    function getWorkerSkill(worker) {
+        const skill = worker.skill;
 
-    navigator.geolocation.getCurrentPosition(
-        position => loadFeaturedWorkers(
-            position.coords.latitude,
-            position.coords.longitude
-        ),
-        error => {
-            console.warn("Client location unavailable:", error.code);
+        if (typeof skill === "string" && skill.trim()) {
+            return skill.trim();
+        }
+
+        if (
+            Array.isArray(skill) &&
+            skill.length > 0
+        ) {
+            return skill
+                .map(item => {
+                    if (typeof item === "string") {
+                        return item;
+                    }
+
+                    return item?.name || item?.skillName || "";
+                })
+                .filter(Boolean)
+                .join(", ");
+        }
+
+        return (
+            worker.primarySkill ||
+            worker.profession ||
+            worker.service ||
+            "Skilled Worker"
+        );
+    }
+
+    function getWorkerLocation(worker) {
+        const location =
+            worker.location ||
+            worker.address ||
+            worker.city ||
+            worker.town ||
+            worker.state ||
+            "";
+
+        if (typeof location === "string") {
+            return location.trim();
+        }
+
+        if (location && typeof location === "object") {
+            return [
+                location.city,
+                location.town,
+                location.state
+            ]
+                .filter(Boolean)
+                .join(", ");
+        }
+
+        return "";
+    }
+
+    function getWorkerRating(worker) {
+        const rating = Number(worker.rating);
+
+        return Number.isFinite(rating)
+            ? Math.max(0, Math.min(5, rating)).toFixed(1)
+            : "0.0";
+    }
+
+    // Supports common profile-image field names.
+    // The exact field returned by your backend should be
+    // confirmed if none of these contains the photo URL.
+
+    function getWorkerImage(worker) {
+        const candidates = [
+            worker.profilePhoto,
+            worker.profilePhotoUrl,
+            worker.profileImage,
+            worker.profileImageUrl,
+            worker.profilePicture,
+            worker.profilePictureUrl,
+            worker.photoURL,
+            worker.photoUrl,
+            worker.avatar,
+            worker.image,
+            worker.photo,
+            worker.profile?.photo,
+            worker.profile?.profilePhoto,
+            worker.profile?.profileImage,
+            worker.profile?.profilePicture
+        ];
+
+        for (const candidate of candidates) {
+            if (
+                typeof candidate === "string" &&
+                candidate.trim()
+            ) {
+                const value = candidate.trim();
+
+                if (
+                    value.startsWith("https://") ||
+                    value.startsWith("http://") ||
+                    value.startsWith("/") ||
+                    value.startsWith("./")
+                ) {
+                    return value;
+                }
+            }
+        }
+
+        return "";
+    }
+
+    // =========================================
+    // WORKER IMAGE AND PLACEHOLDER
+    // =========================================
+
+    function createWorkerImage(worker) {
+        const imageUrl = getWorkerImage(worker);
+
+        if (!imageUrl) {
+            return createWorkerPlaceholder(worker);
+        }
+
+        const image = document.createElement("img");
+
+        image.className = "worker-photo";
+        image.alt = `${getWorkerName(worker)} profile photo`;
+        image.loading = "lazy";
+        image.decoding = "async";
+
+        image.addEventListener(
+            "error",
+            () => {
+                const placeholder = createWorkerPlaceholder(worker);
+
+                image.replaceWith(placeholder);
+            },
+            { once: true }
+        );
+
+        image.src = imageUrl;
+
+        return image;
+    }
+
+    function createWorkerPlaceholder(worker) {
+        const placeholder = document.createElement("div");
+
+        placeholder.className = "worker-photo-placeholder";
+        placeholder.setAttribute("aria-hidden", "true");
+
+        const name = getWorkerName(worker).trim();
+
+        const initials = name
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map(part => part.charAt(0))
+            .join("")
+            .toUpperCase();
+
+        placeholder.textContent = initials || "W";
+
+        return placeholder;
+    }
+
+    // =========================================
+    // CREATE WORKER CARD
+    // =========================================
+
+    function createWorkerCard(worker) {
+        const card = document.createElement("article");
+
+        card.className = "worker-card";
+
+        const info = document.createElement("div");
+
+        info.className = "worker-info";
+
+        // Worker name
+        const name = document.createElement("h3");
+
+        name.className = "worker-name";
+        name.textContent = getWorkerName(worker);
+
+        // Worker skill
+        const skill = document.createElement("p");
+
+        skill.className = "worker-skill";
+        skill.textContent = getWorkerSkill(worker);
+
+        // Worker location, when available
+        const locationText = getWorkerLocation(worker);
+
+        // Rating: number only, with no review count.
+        const rating = document.createElement("p");
+
+        rating.className = "worker-rating";
+        rating.setAttribute(
+            "aria-label",
+            `Worker rating: ${getWorkerRating(worker)} out of 5`
+        );
+
+        const star = document.createElement("span");
+
+        star.setAttribute("aria-hidden", "true");
+        star.textContent = "★";
+
+        const ratingValue = document.createElement("span");
+
+        ratingValue.textContent = getWorkerRating(worker);
+
+        rating.append(star, ratingValue);
+
+        // Assemble worker information
+        info.append(name, skill);
+
+        if (locationText) {
+            const details = document.createElement("div");
+
+            details.className = "worker-details";
+
+            const location = document.createElement("span");
+
+            location.className = "worker-location";
+            location.textContent = locationText;
+
+            details.appendChild(location);
+            info.appendChild(details);
+        }
+
+        info.appendChild(rating);
+
+        // Worker profile image
+        const photo = createWorkerImage(worker);
+
+        // Same horizontal card structure as worker search
+        card.append(info, photo);
+
+        return card;
+    }
+
+    // =========================================
+    // LOAD FEATURED WORKERS FROM BACKEND
+    // =========================================
+
+    async function loadFeaturedWorkers(latitude, longitude) {
+        showWorkersLoading();
+
+        try {
+            const params = new URLSearchParams({
+                latitude: String(latitude),
+                longitude: String(longitude)
+            });
+
+            const response = await fetch(
+                `${API_URL}/api/homepage/featured-workers?${params}`
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    `Featured workers request failed: HTTP ${response.status}`
+                );
+            }
+
+            const result = await response.json();
+
+            if (!result.success) {
+                throw new Error(
+                    "The backend reported that loading workers failed."
+                );
+            }
+
+            if (!Array.isArray(result.workers)) {
+                throw new Error(
+                    "The backend response does not contain a workers array."
+                );
+            }
+
+            workersContainer.replaceChildren();
+
+            if (result.workers.length === 0) {
+                workersFooter.hidden = true;
+
+                showWorkersMessage(
+                    "No workers are available near your location yet."
+                );
+
+                return;
+            }
+
+            // Show up to four featured workers.
+            result.workers
+                .slice(0, 4)
+                .forEach(worker => {
+                    workersContainer.appendChild(
+                        createWorkerCard(worker)
+                    );
+                });
+
+            workersFooter.hidden = false;
+
+            showWorkersMessage("");
+
+        } catch (error) {
+            console.error(
+                "Unable to load homepage workers:",
+                error
+            );
+
+            workersContainer.replaceChildren();
+
             workersFooter.hidden = true;
 
             showWorkersMessage(
-                error.code === error.PERMISSION_DENIED
-                    ? "Allow location access to find nearby workers."
-                    : "Unable to determine your location. Please try again."
+                "Unable to load workers. Please try again later."
             );
-        },
-        {
-            enableHighAccuracy: false,
-            timeout: 10000,
-            maximumAge: 300000
+
+        } finally {
+            hideWorkersLoading();
         }
-    );
-}
+    }
 
-findNearbyWorkers();
+    // =========================================
+    // FIND NEARBY WORKERS
+    // =========================================
 
-// REVEAL SECTIONS
-const revealElements = document.querySelectorAll(".reveal");
+    function findNearbyWorkers() {
+        if (!("geolocation" in navigator)) {
+            workersFooter.hidden = true;
 
-if ("IntersectionObserver" in window) {
-    const revealObserver = new IntersectionObserver(
-        (entries, observer) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add("show");
-                    observer.unobserve(entry.target);
+            showWorkersMessage(
+                "Your browser does not support location access."
+            );
+
+            return;
+        }
+
+        showWorkersLoading();
+
+        navigator.geolocation.getCurrentPosition(
+            position => {
+                loadFeaturedWorkers(
+                    position.coords.latitude,
+                    position.coords.longitude
+                );
+            },
+
+            error => {
+                console.warn(
+                    "Unable to determine client location:",
+                    error.code
+                );
+
+                hideWorkersLoading();
+
+                workersFooter.hidden = true;
+
+                if (error.code === error.PERMISSION_DENIED) {
+                    showWorkersMessage(
+                        "Allow location access to find nearby workers."
+                    );
+                } else {
+                    showWorkersMessage(
+                        "Unable to determine your location. Please try again."
+                    );
                 }
-            });
-        },
-        { threshold: 0.15 }
+            },
+
+            {
+                enableHighAccuracy: false,
+                timeout: 10000,
+                maximumAge: 300000
+            }
+        );
+    }
+
+    findNearbyWorkers();
+
+    // =========================================
+    // REVEAL SECTIONS
+    // =========================================
+
+    const revealElements = document.querySelectorAll(".reveal");
+
+    if ("IntersectionObserver" in window) {
+        const revealObserver = new IntersectionObserver(
+            (entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add("show");
+
+                        observer.unobserve(entry.target);
+                    }
+                });
+            },
+
+            { threshold: 0.1 }
+        );
+
+        revealElements.forEach(element => {
+            revealObserver.observe(element);
+        });
+
+    } else {
+        revealElements.forEach(element => {
+            element.classList.add("show");
+        });
+    }
+
+    // =========================================
+    // FOOTER YEAR
+    // =========================================
+
+    document.getElementById("currentYear").textContent =
+        new Date().getFullYear();
+
+    console.log(
+        "SkillConnect homepage loaded successfully."
     );
-
-    revealElements.forEach(element =>
-        revealObserver.observe(element)
-    );
-} else {
-    revealElements.forEach(element =>
-        element.classList.add("show")
-    );
-}
-
-// FOOTER YEAR
-document.getElementById("currentYear").textContent =
-    new Date().getFullYear();
-
-console.log("SkillConnect homepage JavaScript loaded successfully.");
-
 });
