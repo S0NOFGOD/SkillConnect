@@ -4,7 +4,8 @@ const express = require("express");
 
 const {
     getWorkerService,
-    updateWorkerService
+    updateWorkerService,
+    deleteWorkerService
 } = require("../controllers/worker-view-service");
 
 const router = express.Router();
@@ -22,5 +23,7 @@ router.put(
     "/view-service/:serviceId",
     updateWorkerService
 );
+
+router.delete("/view-service/:serviceId", deleteWorkerService);
 
 module.exports = router;

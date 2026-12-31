@@ -95,3 +95,45 @@ button,input,select,textarea{font:inherit}
 @media(max-width:500px){.topbar{height:62px}.topbar-inner{padding:0 15px;gap:15px}.back-text{display:none}#viewServicePage{padding:88px 12px 40px}.page-header h1{font-size:25px}.service-form{padding:18px}.admin-status-container{align-items:flex-start;padding:13px}.admin-status-container p{flex-basis:100%}.portfolio-grid{gap:8px}.activation-area{gap:8px}.activate-service-button{min-height:35px;padding:0 12px}.service-countdown{font-size:10px}.service-activation-row{margin-top:-8px;margin-bottom:10px;padding-right:2px}.service-reviews-section{padding:17px;border-radius:18px}.reviews-header h2{font-size:18px}.rating-average-number{font-size:34px}.service-review-item{padding:13px}.service-review-top{align-items:flex-start;flex-direction:column;gap:6px}}
 @media(max-width:360px){.topbar-inner{gap:9px}.portfolio-grid{gap:6px}.service-countdown{font-size:9px}.rating-average{gap:11px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Update and Delete buttons */
+.form-actions{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:12px;
+}
+.update-service-button,.delete-service-button{
+    min-width:0;
+    min-height:50px;
+    padding:12px;
+    border:0;
+    border-radius:12px;
+    color:#fff;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+    transition:.2s;
+}
+.delete-service-button{
+    background:linear-gradient(135deg,#ef4444,#b91c1c);
+    box-shadow:0 8px 25px rgba(239,68,68,.12);
+}
+.delete-service-button:hover{
+    transform:translateY(-1px);
+    box-shadow:0 12px 30px rgba(239,68,68,.2);
+}
+.delete-service-button:disabled{
+    opacity:.65;
+    cursor:not-allowed;
+    transform:none;
+}
+.notification-actions .delete-confirm-button{
+    background:linear-gradient(135deg,#ef4444,#b91c1c);
+}
+.notification-actions .cancel-button{
+    border:1px solid var(--border);
+    background:var(--card2);
+    color:var(--soft);
+}
+@media(max-width:500px){
+    .form-actions{grid-template-columns:1fr}
+}
