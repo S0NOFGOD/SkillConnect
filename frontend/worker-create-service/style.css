@@ -79,7 +79,7 @@ select.form-control option{background:var(--surface);color:var(--text)}
 .notification-actions button:disabled{opacity:.6;cursor:not-allowed}
 .notification-card.success .notification-icon{background:var(--green-light);color:#15803d}
 .notification-card.error .notification-icon{background:rgba(239,68,68,.12);color:var(--danger)}
-.notification-card.error .notification-actions button{background:var(--danger)}
+.notification-card.error .notification-actions button{background:var(--worker-green)}
 .notification-card.error .notification-actions button:hover{background:#15803d}
 .notification-card.info .notification-icon{background:rgba(59,130,246,.12);color:var(--worker-green)}
 
