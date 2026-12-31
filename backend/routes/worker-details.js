@@ -4,12 +4,9 @@ const express = require("express");
 const router = express.Router();
 
 const {
-    getWorkerDetails,
-    contactWorker
+    getWorkerDetails
 } = require("../controllers/worker-details");
 
 router.post("/", getWorkerDetails);
-
-router.post("/contact", contactWorker);
 
 module.exports = router;

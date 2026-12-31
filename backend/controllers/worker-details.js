@@ -118,60 +118,7 @@ async function getWorkerDetails(req, res) {
     }
 }
 
-/* CONTACT WORKER */
-
-async function contactWorker(req, res) {
-
-    try {
-
-        const { workerId } = req.body;
-
-        if (!workerId || !mongoose.Types.ObjectId.isValid(workerId)) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid worker information."
-            });
-        }
-
-        const worker = await Worker.findByIdAndUpdate(
-            workerId,
-            {
-                $inc: {
-                    totalContact: 1
-                }
-            },
-            {
-                new: true,
-                select: "phone"
-            }
-        );
-
-        if (!worker) {
-            return res.status(404).json({
-                success: false,
-                message: "Worker not found."
-            });
-        }
-
-        return res.status(200).json({
-            success: true,
-            message: "Worker contact recorded successfully.",
-            phone: worker.phone
-        });
-
-    } catch (error) {
-
-        console.error("Contact worker error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Unable to contact worker."
-        });
-
-    }
-}
 
 module.exports = {
-    getWorkerDetails,
-    contactWorker
+    getWorkerDetails
 };
