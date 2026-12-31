@@ -1,7 +1,6 @@
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
-
 const $ = id => document.getElementById(id);
 
 const loadingState = $("loadingState");
@@ -39,10 +38,10 @@ const ratingCancelButton = $("ratingCancelButton");
 const ratingConfirmButton = $("ratingConfirmButton");
 
 let workerData = null;
+let activeModal = null;
 
 const workerId = sessionStorage.getItem("workerId");
 const serviceId = sessionStorage.getItem("serviceId");
-
 
 /* DISPLAY STATES */
 
@@ -59,43 +58,40 @@ function showError(message) {
     errorMessage.textContent = message;
 }
 
+/* CONFIRMATION MODALS */
 
-/* NOTIFICATIONS */
-
-function showNotification(title, message) {
+function showNotification(title, message, modal) {
     notificationTitle.textContent = title;
     notificationMessage.textContent = message;
-    notificationOverlay.hidden = false;
+    activeModal = modal;
+    modal.hidden = false;
 }
 
 function closeNotification() {
-    notificationOverlay.hidden = true;
+    if (activeModal) activeModal.hidden = true;
+    activeModal = null;
 }
 
 function openRatingModal() {
-    ratingOverlay.hidden = false;
-}
-
-function closeRatingModal() {
-    ratingOverlay.hidden = true;
+    showNotification(
+        "Rate Worker",
+        "Please login or sign-up to rate a worker",
+        ratingOverlay
+    );
 }
 
 notificationButton.addEventListener("click", closeNotification);
-ratingCancelButton.addEventListener("click", closeRatingModal);
+ratingCancelButton.addEventListener("click", closeNotification);
 
-notificationOverlay.addEventListener("click", event => {
-    if (event.target === notificationOverlay) closeNotification();
+[notificationOverlay, ratingOverlay].forEach(modal => {
+    modal.addEventListener("click", event => {
+        if (event.target === modal) closeNotification();
+    });
 });
-
-ratingOverlay.addEventListener("click", event => {
-    if (event.target === ratingOverlay) closeRatingModal();
-});
-
 
 /* LOAD WORKER DETAILS */
 
 async function loadWorkerDetails() {
-
     showLoading();
 
     if (!workerId || !serviceId) {
@@ -104,17 +100,11 @@ async function loadWorkerDetails() {
     }
 
     try {
-
-        const response = await API_REQUEST(
-            "/api/worker-details",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({ workerId, serviceId })
-            }
-        );
+        const response = await API_REQUEST("/api/worker-details", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ workerId, serviceId })
+        });
 
         const data = await response.json();
 
@@ -129,26 +119,18 @@ async function loadWorkerDetails() {
         }
 
         workerData = data.worker;
-
         displayWorker(workerData);
-
     } catch (error) {
-
         console.error("Worker details error:", error);
-
         showError("Unable to connect to the server. Please try again.");
-
     }
 }
-
 
 /* DISPLAY WORKER */
 
 function displayWorker(data) {
-
     workerPhoto.src = data.profilePhoto || "";
     workerPhoto.alt = `${data.fullName || "Worker"} profile photo`;
-
     workerName.textContent = data.fullName || "-";
     workerSkill.textContent = data.skill || "-";
 
@@ -156,26 +138,19 @@ function displayWorker(data) {
         ? new Date(data.profileVerificationExpires).getTime()
         : NaN;
 
-    const isVerified =
-        Number.isFinite(expiryTime) &&
-        expiryTime > Date.now();
+    const isVerified = Number.isFinite(expiryTime) && expiryTime > Date.now();
 
     workerVerification.className = isVerified
         ? "worker-verification verified"
         : "worker-verification unverified";
 
-    workerVerification.textContent = isVerified
-        ? "Verified"
-        : "Unverified";
-
+    workerVerification.textContent = isVerified ? "Verified" : "Unverified";
     workerDescription.textContent = data.description || "-";
-
     infoSkill.textContent = data.skill || "-";
     infoExperience.textContent = data.experience || "-";
-
-    infoLocation.textContent =
-        data.latitude != null ? String(data.latitude) : "Unavailable";
-
+    infoLocation.textContent = data.latitude != null
+        ? String(data.latitude)
+        : "Unavailable";
     infoRating.textContent =
         `⭐ ${Number(data.rating || 0).toFixed(1)} (${data.reviewCount || 0} Reviews)`;
 
@@ -187,11 +162,9 @@ function displayWorker(data) {
     workerContent.hidden = false;
 }
 
-
 /* PORTFOLIO */
 
 function displayPortfolio(photos) {
-
     portfolioGrid.innerHTML = "";
 
     if (!photos.length) {
@@ -201,23 +174,17 @@ function displayPortfolio(photos) {
     }
 
     photos.forEach(photo => {
-
         const image = document.createElement("img");
-
         image.src = photo;
         image.alt = "Worker portfolio";
         image.loading = "lazy";
-
         portfolioGrid.appendChild(image);
-
     });
 }
-
 
 /* REVIEWS */
 
 function displayReviews(reviews) {
-
     reviewList.innerHTML = "";
 
     if (!reviews.length) {
@@ -226,12 +193,10 @@ function displayReviews(reviews) {
         return;
     }
 
-    reviews
-        .slice()
+    reviews.slice()
         .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
         .slice(0, 3)
         .forEach(review => {
-
             const item = document.createElement("div");
             item.className = "review-item";
 
@@ -258,16 +223,13 @@ function displayReviews(reviews) {
 
             item.append(top, text, date);
             reviewList.appendChild(item);
-
         });
 }
 
 function formatDate(date) {
-
     if (!date) return "-";
 
     const parsed = new Date(date);
-
     if (Number.isNaN(parsed.getTime())) return "-";
 
     return parsed.toLocaleDateString("en-NG", {
@@ -277,101 +239,38 @@ function formatDate(date) {
     });
 }
 
-
 /* NAVIGATION */
 
 backBtn.addEventListener("click", () => {
-
     sessionStorage.removeItem("workerId");
     sessionStorage.removeItem("serviceId");
-
     window.location.href = "../services/index.html";
-
 });
 
 seeMoreBtn.addEventListener("click", () => {
     window.location.href = "../client-view-ratings/index.html";
 });
 
-
 /* CONTACT WORKER */
 
-contactWorkerBtn.addEventListener("click", async () => {
-
-    if (!workerId) return;
-
-    contactWorkerBtn.disabled = true;
-    contactWorkerBtn.textContent = "Connecting...";
-
-    try {
-
-        const response = await API_REQUEST(
-            "/api/worker-details/contact",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({ workerId })
-            }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            showNotification(
-                "Unable to Contact Worker",
-                data.message || "Unable to contact this worker."
-            );
-            return;
-        }
-
-        if (!data.phone) {
-            showNotification(
-                "Phone Number Unavailable",
-                "This worker's phone number is not available."
-            );
-            return;
-        }
-
-        window.location.href = `tel:${data.phone}`;
-
-    } catch (error) {
-
-        console.error("Contact worker error:", error);
-
-        showNotification(
-            "Connection Error",
-            "Unable to contact this worker. Please try again."
-        );
-
-    } finally {
-
-        contactWorkerBtn.disabled = false;
-        contactWorkerBtn.textContent = "Contact Worker";
-
-    }
-
+contactWorkerBtn.addEventListener("click", () => {
+    showNotification(
+        "Contact Worker",
+        "Please login or sign-up to contact a worker",
+        notificationOverlay
+    );
 });
 
-
-/* RATE WORKER */
-
-rateWorkerBtn.addEventListener("click", openRatingModal);
+/* YES = LOGIN/SIGN-UP; NO = CLOSE */
 
 ratingConfirmButton.addEventListener("click", () => {
-
-    closeRatingModal();
-
+    closeNotification();
     window.location.href = "../client-authentication/index.html";
-
 });
-
 
 /* RETRY */
 
 retryBtn.addEventListener("click", loadWorkerDetails);
-
 
 /* INITIALIZE */
 
