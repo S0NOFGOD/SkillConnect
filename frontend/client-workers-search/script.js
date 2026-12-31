@@ -141,17 +141,12 @@ document.addEventListener("DOMContentLoaded", () => {
         sessionExpired = true;
         workerRequestVersion++;
         isLoadingWorkers = false;
-        workersLoading.hidden = true;
-        workersContainer.hidden = true;
+        workersLoading.hidden = workersContainer.hidden = true;
         workersEmpty.hidden = false;
         workersEmptyText.textContent = "Your session has expired. Please log in again.";
 
-        showNotification(
-            "Session Expired",
-            "Your session has expired. Please log in again.",
-            "error",
-            () => window.location.href = "../client-authentication/index.html"
-        );
+        showNotification("Session Expired", workersEmptyText.textContent, "error",
+            () => window.location.href = "../client-authentication/index.html");
     });
 
     const getWorkerInitials = name => String(name || "Worker").trim()
@@ -180,13 +175,13 @@ document.addEventListener("DOMContentLoaded", () => {
     function createWorkerCard(worker) {
         const name = worker.fullName || "Worker";
         const skill = String(worker.skill || "Unknown Skill");
-        const distance = Number(worker.distanceKm);
+        const verified = worker.isVerified === true;
         const card = document.createElement("div");
 
         card.className = "worker-card";
         card.tabIndex = 0;
         card.setAttribute("role", "button");
-        card.setAttribute("aria-label", `View ${name}, ${skill}`);
+        card.setAttribute("aria-label", `View ${name}, ${skill}, ${verified ? "Verified" : "Unverified"}`);
 
         const info = document.createElement("div");
         info.className = "worker-info";
@@ -207,13 +202,11 @@ document.addEventListener("DOMContentLoaded", () => {
         divider.textContent = "|";
         divider.setAttribute("aria-hidden", "true");
 
-        const distanceElement = document.createElement("span");
-        distanceElement.className = "worker-location";
-        distanceElement.textContent = Number.isFinite(distance)
-            ? `${distance.toFixed(1)} km away`
-            : "Distance unavailable";
+        const verificationElement = document.createElement("span");
+        verificationElement.className = `worker-verification ${verified ? "verified" : "unverified"}`;
+        verificationElement.textContent = verified ? "Verified" : "Unverified";
 
-        details.append(skillElement, divider, distanceElement);
+        details.append(skillElement, divider, verificationElement);
         info.append(workerName, details);
 
         const placeholder = document.createElement("div");
@@ -235,11 +228,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         function openWorkerDetails() {
             if (!worker.workerId || worker.serviceId == null) {
-                showNotification(
-                    "Worker Details Unavailable",
-                    "The worker or service identifier is missing.",
-                    "error"
-                );
+                showNotification("Worker Details Unavailable",
+                    "The worker or service identifier is missing.", "error");
                 return;
             }
 
@@ -291,10 +281,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function getUserLocation() {
         return new Promise((resolve, reject) => {
-            if (!navigator.geolocation) {
-                reject(new Error("Geolocation is not supported by this browser."));
-                return;
-            }
+            if (!navigator.geolocation)
+                return reject(new Error("Geolocation is not supported by this browser."));
 
             navigator.geolocation.getCurrentPosition(
                 position => resolve({
@@ -328,12 +316,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const { latitude, longitude } = await getUserLocation();
             if (version !== workerRequestVersion || sessionExpired) return;
 
-            const query = new URLSearchParams({
-                latitude: String(latitude),
-                longitude: String(longitude)
-            });
-
-            // API_REQUEST must preserve the authenticated user's session/cookies.
+            const query = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude) });
             const response = await API_REQUEST(
                 `/api/client/worker-search?${query.toString()}`,
                 { method: "GET", cache: "no-store" }
@@ -356,10 +339,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const data = await response.json();
             if (version !== workerRequestVersion || sessionExpired) return;
-
-            if (!Array.isArray(data.workers)) {
+            if (!Array.isArray(data.workers))
                 throw new Error(data.message || "The server returned an invalid worker list.");
-            }
 
             workers = data.workers;
             loadSkills();
@@ -370,14 +351,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!sessionExpired && version === workerRequestVersion) {
                 workers = [];
                 renderWorkers();
-                workersEmptyText.textContent = error.message ||
-                    "Unable to connect to the server. Please try again.";
-
-                showNotification(
-                    "Location or Connection Error",
-                    workersEmptyText.textContent,
-                    "error"
-                );
+                workersEmptyText.textContent = error.message || "Unable to connect to the server.";
+                showNotification("Location or Connection Error", workersEmptyText.textContent, "error");
             }
         } finally {
             if (version === workerRequestVersion) {
@@ -396,7 +371,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         notificationButton.onclick = async () => {
             if (isLoggingOut) return;
-
             isLoggingOut = true;
             notificationButton.disabled = notificationCancelButtonMobile.disabled = true;
             notificationButton.textContent = "Connecting…";
@@ -420,11 +394,8 @@ document.addEventListener("DOMContentLoaded", () => {
             } catch (error) {
                 console.error("Logout error:", error);
                 isLoggingOut = false;
-                showNotification(
-                    "Connection Error",
-                    "Unable to connect to the server. Please try again.",
-                    "error"
-                );
+                showNotification("Connection Error",
+                    "Unable to connect to the server. Please try again.", "error");
             }
         };
 
