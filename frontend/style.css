@@ -3,7 +3,6 @@
     --surface: #0f172a;
     --surface-light: rgba(255, 255, 255, 0.05);
     --green: #15803d;
-    --green-light: #22c55e;
     --blue: #3b82f6;
     --text: #f8fafc;
     --text-light: #cbd5e1;
@@ -60,7 +59,7 @@ a {
 
 button:focus-visible,
 a:focus-visible {
-    outline: 2px solid var(--green-light);
+    outline: 2px solid var(--green);
     outline-offset: 3px;
 }
 
@@ -92,7 +91,7 @@ a:focus-visible {
 }
 
 .logo {
-    color: var(--green-light);
+    color: var(--green);
     font-size: 22px;
     font-weight: 800;
     letter-spacing: -0.7px;
@@ -113,7 +112,7 @@ a:focus-visible {
 }
 
 .nav-links a:hover {
-    color: var(--green-light);
+    color: var(--green);
 }
 
 /* MOBILE MENU BUTTON */
@@ -220,7 +219,7 @@ a:focus-visible {
 }
 
 .sidebar-links a:hover {
-    color: var(--green-light);
+    color: var(--green);
     background: rgba(34, 197, 94, 0.1);
 }
 
@@ -266,7 +265,7 @@ a:focus-visible {
 
 .hero h1 span {
     display: block;
-    color: var(--green-light);
+    color: var(--green);
 }
 
 .hero p {
@@ -328,7 +327,7 @@ a:focus-visible {
 
 .section-eyebrow {
     margin-bottom: 8px;
-    color: var(--green-light);
+    color: var(--green);
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.14em;
@@ -520,7 +519,7 @@ a:focus-visible {
     gap: 8px;
     border: 1px solid var(--green);
     border-radius: 10px;
-    color: var(--green-light);
+    color: var(--green);
     font-size: 13px;
     font-weight: 700;
     transition: background 0.2s, color 0.2s;
@@ -560,7 +559,7 @@ a:focus-visible {
 
 .info-card h3 {
     margin-bottom: 10px;
-    color: var(--green-light);
+    color: var(--green);
     font-size: 17px;
 }
 
