@@ -96,7 +96,7 @@ if (window.innerWidth > 900 && sidebar.classList.contains("open")) closeSidebar(
 
 /* 6. NOTIFICATIONS */
 function showNotification(message, type = "error", callback = null) {
-notificationCard.className = "notification-card ${type}";
+notificationCard.className = `notification-card ${type}`;
 notificationIcon.textContent = type === "success" ? "✓" : "!";
 notificationTitle.textContent = type === "success" ? "Success" : "Notification";
 notificationText.textContent = message;
@@ -296,7 +296,7 @@ const card = document.createElement("div");
 card.className = "worker-card";
 card.tabIndex = 0;
 card.setAttribute("role", "button");
-card.setAttribute("aria-label", "View ${worker.fullName || "worker"}'s service");
+card.setAttribute("aria-label", `View ${worker.fullName || "worker"}'s service`);
 
 const info = document.createElement("div");
 info.className = "worker-info";
