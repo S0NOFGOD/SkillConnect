@@ -31,20 +31,13 @@ const reviewList = $("reviewList");
 const notificationOverlay = $("notificationOverlay");
 const notificationTitle = $("notificationTitle");
 const notificationMessage = $("notificationMessage");
-const notificationButton = $("notificationButton");
-
-const ratingOverlay = $("ratingOverlay");
-const ratingCancelButton = $("ratingCancelButton");
-const ratingConfirmButton = $("ratingConfirmButton");
-
-let workerData = null;
-let activeModal = null;
+const notificationYesButton = $("notificationYesButton");
+const notificationNoButton = $("notificationNoButton");
 
 const workerId = sessionStorage.getItem("workerId");
 const serviceId = sessionStorage.getItem("serviceId");
 
 /* DISPLAY STATES */
-
 function showLoading() {
     loadingState.hidden = false;
     workerContent.hidden = true;
@@ -58,39 +51,43 @@ function showError(message) {
     errorMessage.textContent = message;
 }
 
-/* CONFIRMATION MODALS */
-
-function showNotification(title, message, modal) {
-    notificationTitle.textContent = title;
+/* LOGIN CONFIRMATION MODAL */
+function openLoginModal(message) {
+    notificationTitle.textContent = "Login Required";
     notificationMessage.textContent = message;
-    activeModal = modal;
-    modal.hidden = false;
+    notificationOverlay.hidden = false;
+    notificationNoButton.focus();
 }
 
-function closeNotification() {
-    if (activeModal) activeModal.hidden = true;
-    activeModal = null;
+function closeLoginModal() {
+    notificationOverlay.hidden = true;
 }
 
-function openRatingModal() {
-    showNotification(
-        "Rate Worker",
-        "Please login or sign-up to rate a worker",
-        ratingOverlay
-    );
-}
+contactWorkerBtn.addEventListener("click", () => {
+    openLoginModal("Please login or sign-up to contact a worker");
+});
 
-notificationButton.addEventListener("click", closeNotification);
-ratingCancelButton.addEventListener("click", closeNotification);
+rateWorkerBtn.addEventListener("click", () => {
+    openLoginModal("Please login or sign-up to rate a worker");
+});
 
-[notificationOverlay, ratingOverlay].forEach(modal => {
-    modal.addEventListener("click", event => {
-        if (event.target === modal) closeNotification();
-    });
+notificationYesButton.addEventListener("click", () => {
+    window.location.href = "../client-authentication/index.html";
+});
+
+notificationNoButton.addEventListener("click", closeLoginModal);
+
+notificationOverlay.addEventListener("click", event => {
+    if (event.target === notificationOverlay) closeLoginModal();
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !notificationOverlay.hidden) {
+        closeLoginModal();
+    }
 });
 
 /* LOAD WORKER DETAILS */
-
 async function loadWorkerDetails() {
     showLoading();
 
@@ -102,8 +99,8 @@ async function loadWorkerDetails() {
     try {
         const response = await API_REQUEST("/api/worker-details", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ workerId, serviceId })
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({workerId, serviceId})
         });
 
         const data = await response.json();
@@ -118,8 +115,7 @@ async function loadWorkerDetails() {
             return;
         }
 
-        workerData = data.worker;
-        displayWorker(workerData);
+        displayWorker(data.worker);
     } catch (error) {
         console.error("Worker details error:", error);
         showError("Unable to connect to the server. Please try again.");
@@ -127,7 +123,6 @@ async function loadWorkerDetails() {
 }
 
 /* DISPLAY WORKER */
-
 function displayWorker(data) {
     workerPhoto.src = data.profilePhoto || "";
     workerPhoto.alt = `${data.fullName || "Worker"} profile photo`;
@@ -163,13 +158,12 @@ function displayWorker(data) {
 }
 
 /* PORTFOLIO */
-
 function displayPortfolio(photos) {
     portfolioGrid.innerHTML = "";
 
     if (!photos.length) {
         portfolioGrid.innerHTML =
-            `<p class="empty-reviews">No portfolio photos available.</p>`;
+            '<p class="empty-reviews">No portfolio photos available.</p>';
         return;
     }
 
@@ -183,13 +177,12 @@ function displayPortfolio(photos) {
 }
 
 /* REVIEWS */
-
 function displayReviews(reviews) {
     reviewList.innerHTML = "";
 
     if (!reviews.length) {
         reviewList.innerHTML =
-            `<p class="empty-reviews">No ratings or reviews yet.</p>`;
+            '<p class="empty-reviews">No ratings or reviews yet.</p>';
         return;
     }
 
@@ -240,7 +233,6 @@ function formatDate(date) {
 }
 
 /* NAVIGATION */
-
 backBtn.addEventListener("click", () => {
     sessionStorage.removeItem("workerId");
     sessionStorage.removeItem("serviceId");
@@ -251,29 +243,8 @@ seeMoreBtn.addEventListener("click", () => {
     window.location.href = "../client-view-ratings/index.html";
 });
 
-/* CONTACT WORKER */
-
-contactWorkerBtn.addEventListener("click", () => {
-    showNotification(
-        "Contact Worker",
-        "Please login or sign-up to contact a worker",
-        notificationOverlay
-    );
-});
-
-/* YES = LOGIN/SIGN-UP; NO = CLOSE */
-
-ratingConfirmButton.addEventListener("click", () => {
-    closeNotification();
-    window.location.href = "../client-authentication/index.html";
-});
-
-/* RETRY */
-
 retryBtn.addEventListener("click", loadWorkerDetails);
 
 /* INITIALIZE */
-
 loadWorkerDetails();
-
 });
