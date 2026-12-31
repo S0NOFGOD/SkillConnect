@@ -29,11 +29,11 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--worker-green);outli
 .worker-header-info{min-width:0}
 .worker-header-info h1{margin-bottom:7px;font-size:26px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
 .worker-meta{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
-.worker-skill{color:#4ade80;font-size:15px;font-weight:600}
+.worker-skill{color:#15803d;font-size:15px;font-weight:600}
 .worker-divider{color:var(--muted);font-size:13px}
 .worker-verification{font-size:13px;font-weight:600}
 .worker-verification.unverified{color:var(--muted)}
-.worker-verification.verified{color:#4ade80}
+.worker-verification.verified{color:#15803d}
 .worker-location{color:var(--muted);font-size:14px}
 
 /* Information cards */
@@ -53,7 +53,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--worker-green);outli
 /* Reviews */
 .section-header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:14px}
 .section-header h2{margin-bottom:0}
-.see-more-btn{display:block;margin:16px 0 0 auto;padding:0;border:0;background:transparent;color:#4ade80;font-size:13px;font-weight:600}
+.see-more-btn{display:block;margin:16px 0 0 auto;padding:0;border:0;background:transparent;color:#15803d;font-size:13px;font-weight:600}
 .see-more-btn:hover{text-decoration:underline}
 .review-list{display:flex;flex-direction:column;gap:12px}
 .review-item{padding:15px;border:1px solid var(--border);border-radius:12px;background:rgba(17,28,49,.75)}
@@ -69,7 +69,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--worker-green);outli
 .continue-btn,.rate-btn{width:100%;min-height:48px;border-radius:11px;font-size:14px;font-weight:700;transition:.2s}
 .continue-btn{border:0;background:var(--worker-green);color:#fff}
 .continue-btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
-.rate-btn{border:1px solid rgba(34,197,94,.3);background:rgba(34,197,94,.08);color:#4ade80}
+.rate-btn{border:1px solid rgba(34,197,94,.3);background:rgba(34,197,94,.08);color:#15803d}
 .rate-btn:hover{background:rgba(34,197,94,.16)}
 .continue-btn:disabled,.rate-btn:disabled,.nav-btn:disabled,.see-more-btn:disabled,.rating-actions button:disabled{opacity:.6;cursor:not-allowed;transform:none}
 
