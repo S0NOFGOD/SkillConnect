@@ -1,9 +1,5 @@
 "use strict";
 
-/* =========================================================
-   1. IMPORTS
-========================================================= */
-
 const { Readable } = require("stream");
 const sharp = require("sharp");
 const Worker = require("../models/worker");
@@ -11,36 +7,27 @@ const { v2: cloudinary } = require("cloudinary");
 const multer = require("multer");
 const { authenticateWorker } = require("./worker-authentication");
 
-
-/* =========================================================
-   2. CLOUDINARY CONFIGURATION
-========================================================= */
-
+/* 1. CLOUDINARY */
 cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
     api_key: process.env.CLOUDINARY_API_KEY,
     api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
-
-/* =========================================================
-   3. LIMITS AND ALLOWED VALUES
-========================================================= */
-
-const MAX_PORTFOLIO_IMAGE_SIZE = 10 * 1024 * 1024;
-const MAX_COMPRESSED_IMAGE_SIZE = 5 * 1024 * 1024;
-const MAX_PORTFOLIO_IMAGES = 3;
-const MAX_DESCRIPTION_WORDS = 150;
-const MAX_IMAGE_DIMENSION = 1600;
+/* 2. LIMITS */
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+const MAX_COMPRESSED_SIZE = 5 * 1024 * 1024;
+const MAX_IMAGES = 3;
+const MAX_WORDS = 150;
+const MAX_DIMENSION = 1600;
 const MAX_COMPRESSION_ATTEMPTS = 20;
+const MAX_SKILLS = 5;
 
-const ALLOWED_IMAGE_TYPES = new Set([
+const ALLOWED_MIME_TYPES = new Set([
     "image/jpeg", "image/png", "image/webp"
 ]);
 
-const ALLOWED_IMAGE_FORMATS = new Set([
-    "jpeg", "png", "webp"
-]);
+const ALLOWED_FORMATS = new Set(["jpeg", "png", "webp"]);
 
 const LOCAL_SKILLS = [
     "Swimming Instructor", "Barber", "Hairdresser",
@@ -61,112 +48,117 @@ const EXPERIENCE_OPTIONS = [
     "3 years", "4 years", "5 years+"
 ];
 
-
-/* =========================================================
-   4. RESPONSE HELPERS
-========================================================= */
-
+/* 3. HELPERS */
 function sendError(res, status, message) {
     return res.status(status).json({ success: false, message });
 }
 
-function portfolioProcessingMessage(numbers) {
-    const uniqueNumbers = [...new Set(numbers)].sort((a, b) => a - b);
-    const names = uniqueNumbers.map(number => `portfolio ${number}`);
+function countWords(value) {
+    return value.trim() ? value.trim().split(/\s+/).length : 0;
+}
 
-    const portfolioNames = names.length === 1
+function portfolioProcessingMessage(numbers) {
+    const unique = [...new Set(numbers)].sort((a, b) => a - b);
+    const names = unique.map(n => `portfolio ${n}`);
+
+    const joined = names.length === 1
         ? names[0]
         : names.length === 2
-            ? `${names[0]} and ${names[1]}`
-            : names.join(", ").replace(/, ([^,]*)$/, " and $1");
+            ? names.join(" and ")
+            : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-    const imageText = uniqueNumbers.length === 1
-        ? "the image"
-        : "the images";
-
-    return `Failed to process ${portfolioNames}. Please change ${imageText} and try again.`;
+    return `Failed to process ${joined}. Please change ${
+        unique.length === 1 ? "the image" : "the images"
+    } and try again.`;
 }
 
-function countWords(text) {
-    return text && text.trim()
-        ? text.trim().split(/\s+/).length
-        : 0;
-}
-
-
-/* =========================================================
-   5. IMAGE VALIDATION
-========================================================= */
-
+/* 4. IMAGE VALIDATION */
 function validatePortfolioFiles(files) {
-    if (!Array.isArray(files) || files.length !== MAX_PORTFOLIO_IMAGES) {
+    if (!Array.isArray(files) || files.length !== MAX_IMAGES) {
         return {
             valid: false,
             message: "Please upload exactly 3 portfolio images."
         };
     }
 
-    const errors = [];
+    const invalid = [];
 
-    for (let index = 0; index < files.length; index++) {
-        const file = files[index];
-        const number = index + 1;
-
-        if (!file || !Buffer.isBuffer(file.buffer)) {
-            errors.push(number);
-            continue;
+    files.forEach((file, index) => {
+        if (
+            !file ||
+            !Buffer.isBuffer(file.buffer) ||
+            !ALLOWED_MIME_TYPES.has(file.mimetype) ||
+            file.size > MAX_IMAGE_SIZE
+        ) {
+            invalid.push(index + 1);
         }
+    });
 
-        if (!ALLOWED_IMAGE_TYPES.has(file.mimetype)) {
-            errors.push(number);
-            continue;
-        }
-
-        if (file.size > MAX_PORTFOLIO_IMAGE_SIZE) {
-            errors.push(number);
-        }
-    }
-
-    if (errors.length) {
-        return {
-            valid: false,
-            message: portfolioProcessingMessage(errors)
-        };
-    }
-
-    return { valid: true };
+    return invalid.length
+        ? { valid: false, message: portfolioProcessingMessage(invalid) }
+        : { valid: true };
 }
 
+async function validateImageContent(files) {
+    const invalid = [];
 
-/* =========================================================
-   6. OPTIMIZE PORTFOLIO IMAGES
-========================================================= */
+    for (let i = 0; i < files.length; i++) {
+        try {
+            const metadata = await sharp(files[i].buffer, {
+                limitInputPixels: 40000000
+            }).metadata();
 
-async function convertAndCompressImage(fileBuffer) {
-    const metadata = await sharp(fileBuffer, {
+            if (
+                !metadata.width ||
+                !metadata.height ||
+                !ALLOWED_FORMATS.has(metadata.format)
+            ) {
+                invalid.push(i + 1);
+                continue;
+            }
+
+            // Confirm the image can actually be decoded.
+            await sharp(files[i].buffer, {
+                limitInputPixels: 40000000,
+                sequentialRead: true
+            }).rotate().jpeg({ quality: 80 }).toBuffer();
+
+        } catch {
+            invalid.push(i + 1);
+        }
+    }
+
+    return invalid.length
+        ? { valid: false, message: portfolioProcessingMessage(invalid) }
+        : { valid: true };
+}
+
+/* 5. COMPRESS IMAGES */
+async function compressImage(buffer) {
+    const metadata = await sharp(buffer, {
         limitInputPixels: 40000000
     }).metadata();
 
     if (
         !metadata.width ||
         !metadata.height ||
-        !ALLOWED_IMAGE_FORMATS.has(metadata.format)
+        !ALLOWED_FORMATS.has(metadata.format)
     ) {
         throw new Error("Invalid portfolio image.");
     }
 
-    const resizeScale = Math.min(
-        MAX_IMAGE_DIMENSION / metadata.width,
-        MAX_IMAGE_DIMENSION / metadata.height,
+    const scale = Math.min(
+        MAX_DIMENSION / metadata.width,
+        MAX_DIMENSION / metadata.height,
         1
     );
 
-    let width = Math.max(1, Math.floor(metadata.width * resizeScale));
-    let height = Math.max(1, Math.floor(metadata.height * resizeScale));
+    let width = Math.max(1, Math.floor(metadata.width * scale));
+    let height = Math.max(1, Math.floor(metadata.height * scale));
     let quality = 80;
 
-    for (let attempt = 0; attempt < MAX_COMPRESSION_ATTEMPTS; attempt++) {
-        const outputBuffer = await sharp(fileBuffer, {
+    for (let i = 0; i < MAX_COMPRESSION_ATTEMPTS; i++) {
+        const output = await sharp(buffer, {
             limitInputPixels: 40000000,
             sequentialRead: true
         })
@@ -180,9 +172,7 @@ async function convertAndCompressImage(fileBuffer) {
             .jpeg({ quality, mozjpeg: true })
             .toBuffer();
 
-        if (outputBuffer.length <= MAX_COMPRESSED_IMAGE_SIZE) {
-            return outputBuffer;
-        }
+        if (output.length <= MAX_COMPRESSED_SIZE) return output;
 
         if (quality > 30) {
             quality -= 10;
@@ -198,50 +188,33 @@ async function convertAndCompressImage(fileBuffer) {
     throw new Error("Portfolio compression failed.");
 }
 
-
-/* =========================================================
-   7. CLOUDINARY UPLOAD
-========================================================= */
-
-function uploadImageToCloudinary(fileBuffer, workerId) {
+/* 6. CLOUDINARY */
+function uploadImageToCloudinary(buffer, workerId) {
     return new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream({
             folder: `skillconnect/workers/${workerId}/services`,
             resource_type: "image",
             format: "jpg"
         }, (error, result) => {
-            if (error) {
-                console.error("Cloudinary upload error:", {
-                    message: error.message,
-                    http_code: error.http_code,
-                    name: error.name
-                });
-                return reject(error);
-            }
+            if (error) return reject(error);
 
-            if (!result || !result.public_id) {
-                return reject(new Error("Cloudinary returned no public image ID."));
+            if (!result?.public_id) {
+                return reject(
+                    new Error("Cloudinary returned no public image ID.")
+                );
             }
 
             resolve({ public_id: result.public_id });
         });
 
-        const readableStream = Readable.from([fileBuffer]);
-
-        readableStream.on("error", reject);
+        const stream = Readable.from([buffer]);
+        stream.on("error", reject);
         uploadStream.on("error", reject);
-        readableStream.pipe(uploadStream);
+        stream.pipe(uploadStream);
     });
 }
 
-
-/* =========================================================
-   8. CLEAN UP FAILED UPLOADS
-========================================================= */
-
 async function deleteCloudinaryImages(publicIds) {
-    if (!Array.isArray(publicIds) || !publicIds.length) return;
-
     for (const publicId of publicIds) {
         try {
             await cloudinary.uploader.destroy(publicId, {
@@ -256,18 +229,12 @@ async function deleteCloudinaryImages(publicIds) {
     }
 }
 
-
-/* =========================================================
-   9. CREATE SERVICE
-========================================================= */
-
+/* 7. CREATE WORKER SERVICE */
 async function createWorkerService(req, res) {
     const uploadedPublicIds = [];
 
     try {
-
-        /* A. AUTHENTICATION */
-
+        /* A. AUTHENTICATE */
         const authentication = authenticateWorker(req);
 
         if (!authentication.valid || !authentication.userId) {
@@ -279,319 +246,192 @@ async function createWorkerService(req, res) {
             );
         }
 
-        const workerId = authentication.userId;
-
-
-        /* B. PARSE PORTFOLIO IMAGES */
-
-        const upload = multer({
-            storage: multer.memoryStorage(),
-            limits: {
-                fileSize: MAX_PORTFOLIO_IMAGE_SIZE,
-                files: MAX_PORTFOLIO_IMAGES
-            }
-        }).array("portfolioPhotos", MAX_PORTFOLIO_IMAGES);
-
-        await new Promise((resolve, reject) => {
-            upload(req, res, error => {
-                if (error) return reject(error);
-                resolve();
-            });
-        });
-
-
-        /* C. FIND WORKER */
-
-        const worker = await Worker.findById(workerId);
+        /* B. FIND WORKER */
+        const worker = await Worker.findById(authentication.userId);
 
         if (!worker) {
             return sendError(res, 404, "Worker account could not be found.");
         }
 
+        /* C. COUNT EXISTING SKILLS */
+        const services = Array.isArray(worker.services)
+            ? worker.services
+            : [];
 
-        /* D. VALIDATE PORTFOLIO FILES */
+        const existingSkills = new Set([
+            ...(Array.isArray(worker.skills) ? worker.skills : []),
+            ...services.map(service => service?.skill)
+        ]
+            .filter(skill => typeof skill === "string" && skill.trim())
+            .map(skill => skill.trim().toLowerCase()));
 
-        const portfolioFiles = Array.isArray(req.files) ? req.files : [];
-        const portfolioResult = validatePortfolioFiles(portfolioFiles);
-
-        if (!portfolioResult.valid) {
-            return sendError(res, 400, portfolioResult.message);
+        if (existingSkills.size >= MAX_SKILLS) {
+            return sendError(
+                res,
+                400,
+                "You already have 5 skills. You cannot add another service."
+            );
         }
 
+        /* D. PARSE MULTIPART FORM */
+        const upload = multer({
+            storage: multer.memoryStorage(),
+            limits: {
+                fileSize: MAX_IMAGE_SIZE,
+                files: MAX_IMAGES
+            }
+        }).array("portfolioPhotos", MAX_IMAGES);
 
-        /* E. VALIDATE SKILL */
+        await new Promise((resolve, reject) => {
+            upload(req, res, error => error ? reject(error) : resolve());
+        });
 
+        /* E. VALIDATE REQUIRED FIELDS */
         const skill = typeof req.body.skill === "string"
             ? req.body.skill.trim()
             : "";
 
+        const experience = typeof req.body.experience === "string"
+            ? req.body.experience.trim()
+            : "";
+
+        const description = typeof req.body.description === "string"
+            ? req.body.description.trim()
+            : "";
+
+        const files = Array.isArray(req.files) ? req.files : [];
+
         if (!skill) {
             return sendError(res, 400, "Please select your skill.");
+        }
+
+        if (!experience) {
+            return sendError(res, 400, "Please select your experience.");
+        }
+
+        if (!description) {
+            return sendError(
+                res, 400, "Please enter a description for the service."
+            );
+        }
+
+        if (countWords(description) > MAX_WORDS) {
+            return sendError(
+                res, 400,
+                "The service description cannot exceed 150 words."
+            );
         }
 
         if (!LOCAL_SKILLS.includes(skill)) {
             return sendError(res, 400, "The selected skill is not valid.");
         }
 
-
-        /* F. VALIDATE EXPERIENCE */
-
-        const experience = typeof req.body.experience === "string"
-            ? req.body.experience.trim()
-            : "";
-
-        if (!experience) {
-            return sendError(res, 400, "Please select your experience.");
-        }
-
         if (!EXPERIENCE_OPTIONS.includes(experience)) {
-            return sendError(res, 400, "The selected experience is not valid.");
-        }
-
-
-        /* G. VALIDATE DESCRIPTION */
-
-        const description = typeof req.body.description === "string"
-            ? req.body.description.trim()
-            : "";
-
-        if (!description) {
             return sendError(
-                res,
-                400,
-                "Please enter a description for the service."
+                res, 400, "The selected experience is not valid."
             );
         }
 
-        if (countWords(description) > MAX_DESCRIPTION_WORDS) {
+        const portfolioResult = validatePortfolioFiles(files);
+
+        if (!portfolioResult.valid) {
+            return sendError(res, 400, portfolioResult.message);
+        }
+
+        const imageResult = await validateImageContent(files);
+
+        if (!imageResult.valid) {
+            return sendError(res, 400, imageResult.message);
+        }
+
+        /* F. CHECK DUPLICATE SKILL */
+        if (existingSkills.has(skill.toLowerCase())) {
             return sendError(
                 res,
                 400,
-                "The service description cannot exceed 150 words."
+                `You already have a service for ${skill}.`
             );
         }
 
+        /* G. COMPRESS ALL IMAGES BEFORE UPLOADING */
+        const compressedImages = [];
 
-        /* H. VERIFY ACTUAL IMAGE CONTENT */
-
-        const invalidPortfolios = [];
-
-        for (let index = 0; index < portfolioFiles.length; index++) {
+        for (let i = 0; i < files.length; i++) {
             try {
-                const metadata = await sharp(portfolioFiles[index].buffer, {
-                    limitInputPixels: 40000000
-                }).metadata();
-
-                if (
-                    !metadata.width ||
-                    !metadata.height ||
-                    !ALLOWED_IMAGE_FORMATS.has(metadata.format)
-                ) {
-                    invalidPortfolios.push(index + 1);
-                    continue;
-                }
-
-                await sharp(portfolioFiles[index].buffer, {
-                    limitInputPixels: 40000000,
-                    sequentialRead: true
-                })
-                    .rotate()
-                    .jpeg({ quality: 80, mozjpeg: true })
-                    .toBuffer();
-
+                compressedImages.push(await compressImage(files[i].buffer));
             } catch (error) {
-                invalidPortfolios.push(index + 1);
-            }
-        }
+                console.error(`Portfolio ${i + 1} compression failed:`, error);
 
-        if (invalidPortfolios.length) {
-            return sendError(
-                res,
-                400,
-                portfolioProcessingMessage(invalidPortfolios)
-            );
-        }
-
-
-        /* I. CHECK TOTAL NUMBER OF SERVICES */
-
-        const services = Array.isArray(worker.services)
-            ? worker.services
-            : [];
-
-        // FIX: Ensure existing workers with services: null have an array.
-        worker.services = services;
-
-        const totalServices = services.length;
-
-        /*
-           FIRST SERVICE:
-           If services is null or empty,
-           skip profile verification and duplicate checks.
-        */
-
-        if (totalServices > 0) {
-
-            /* CHECK PROFILE VERIFICATION */
-
-            const profileVerificationExpires = worker.profileVerificationExpires;
-
-            if (
-                !profileVerificationExpires ||
-                !Number.isFinite(new Date(profileVerificationExpires).getTime()) ||
-                new Date(profileVerificationExpires).getTime() <= Date.now()
-            ) {
-                return sendError(
-                    res,
-                    403,
-                    "Please verify your profile and try again."
-                );
-            }
-
-
-            /* CHECK DUPLICATE SERVICE */
-
-            const skillAlreadyExists = services.some(service =>
-                service &&
-                typeof service.skill === "string" &&
-                service.skill.trim().toLowerCase() === skill.toLowerCase()
-            );
-
-            if (skillAlreadyExists) {
                 return sendError(
                     res,
                     400,
-                    `You already have a service for ${skill}.`
+                    portfolioProcessingMessage([i + 1])
                 );
             }
         }
 
-
-        /* J. GENERATE SERVICE ID */
-
-        let nextServiceId = 1;
-
-        if (services.length) {
-            const highestServiceId = services.reduce((highest, service) => {
-                const id = Number(service.id);
-                return Number.isFinite(id) && id > highest ? id : highest;
-            }, 0);
-
-            nextServiceId = highestServiceId + 1;
-        }
-
-
-        /* K. COMPRESS ALL THREE PORTFOLIOS FIRST */
-
-        const compressedImages = [];
-        const compressionFailures = [];
-
-        for (let index = 0; index < portfolioFiles.length; index++) {
-            try {
-                const compressedImage = await convertAndCompressImage(
-                    portfolioFiles[index].buffer
-                );
-
-                compressedImages.push({
-                    portfolioNumber: index + 1,
-                    buffer: compressedImage
-                });
-
-            } catch (error) {
-                console.error(
-                    `Portfolio ${index + 1} processing failed:`,
-                    error
-                );
-
-                compressionFailures.push(index + 1);
-            }
-        }
-
-        if (compressionFailures.length) {
-            return sendError(
-                res,
-                400,
-                portfolioProcessingMessage(compressionFailures)
-            );
-        }
-
-
-        /* L. UPLOAD ALL THREE TO CLOUDINARY */
-
+        /* H. UPLOAD PORTFOLIOS TO CLOUDINARY */
         const portfolioPublicIds = [];
 
-        for (const image of compressedImages) {
-            let uploadedImage;
-
+        for (let i = 0; i < compressedImages.length; i++) {
             try {
-                uploadedImage = await uploadImageToCloudinary(
-                    image.buffer,
+                const image = await uploadImageToCloudinary(
+                    compressedImages[i],
                     worker._id.toString()
                 );
+
+                portfolioPublicIds.push(image.public_id);
+                uploadedPublicIds.push(image.public_id);
+
             } catch (error) {
-                error.portfolioUploadNumber = image.portfolioNumber;
+                error.portfolioUploadNumber = i + 1;
                 throw error;
             }
-
-            portfolioPublicIds.push(uploadedImage.public_id);
-            uploadedPublicIds.push(uploadedImage.public_id);
         }
 
-
-        /* M. PREPARE SERVICE DATA */
-
-        const now = new Date();
+        /* I. PREPARE AND SAVE SERVICE */
+        const highestId = services.reduce((highest, service) => {
+            const id = Number(service?.id);
+            return Number.isFinite(id) && id > highest ? id : highest;
+        }, 0);
 
         const newService = {
-            id: nextServiceId,
+            id: highestId + 1,
             skill,
             experience,
             description,
             portfolios: portfolioPublicIds,
-            date: now,
+            date: new Date(),
             adminApproval: "Under Review",
-            adminResponse: "It may take up to 24 hours for admin update"
+            adminResponse:
+                "Your service is currently under review. It may take up to 24 hours for an admin update."
         };
 
-
-        /* N. SAVE SERVICE AND WORKER SKILL */
-
+        worker.services = services;
         worker.services.push(newService);
 
-        if (!Array.isArray(worker.skills)) {
-            worker.skills = [];
-        }
+        if (!Array.isArray(worker.skills)) worker.skills = [];
 
-        const hasSkill = worker.skills.some(existingSkill =>
-            typeof existingSkill === "string" &&
-            existingSkill.trim().toLowerCase() === skill.toLowerCase()
-        );
-
-        if (!hasSkill) {
+        if (!worker.skills.some(existing =>
+            typeof existing === "string" &&
+            existing.trim().toLowerCase() === skill.toLowerCase()
+        )) {
             worker.skills.push(skill);
         }
 
         await worker.save();
 
-
-        /* O. SUCCESS RESPONSE */
-
+        /* J. SUCCESS */
         return res.status(201).json({
             success: true,
             message: "Your service has been added successfully."
         });
 
     } catch (error) {
-
-        /* CLEAN UP FAILED UPLOADS */
-
         await deleteCloudinaryImages(uploadedPublicIds);
 
-
-        /* PORTFOLIO UPLOAD ERROR */
-
         if (error.portfolioUploadNumber) {
-            console.error("Portfolio upload failed:", {
+            console.error("Cloudinary portfolio upload failed:", {
                 portfolio: error.portfolioUploadNumber,
                 message: error.message,
                 http_code: error.http_code
@@ -604,15 +444,12 @@ async function createWorkerService(req, res) {
             );
         }
 
-
-        /* MULTER ERRORS */
-
         if (error instanceof multer.MulterError) {
             if (error.code === "LIMIT_FILE_SIZE") {
                 return sendError(
                     res,
                     400,
-                    "One of your portfolio images exceeds the 10 MB limit. Please check each image and try again."
+                    "A portfolio image exceeds the 10 MB limit."
                 );
             }
 
@@ -621,21 +458,14 @@ async function createWorkerService(req, res) {
                 error.code === "LIMIT_UNEXPECTED_FILE"
             ) {
                 return sendError(
-                    res,
-                    400,
-                    "Please upload exactly 3 portfolio images."
+                    res, 400, "Please upload exactly 3 portfolio images."
                 );
             }
 
             return sendError(
-                res,
-                400,
-                "There was a problem processing your portfolio images."
+                res, 400, "There was a problem processing your portfolio images."
             );
         }
-
-
-        /* GENERAL ERROR */
 
         console.error("Create worker service error:", {
             message: error.message,
@@ -646,16 +476,10 @@ async function createWorkerService(req, res) {
         });
 
         return sendError(
-            res,
-            500,
+            res, 500,
             "An error occurred while creating your service. Please try again."
         );
     }
 }
-
-
-/* =========================================================
-   10. EXPORT
-========================================================= */
 
 module.exports = { createWorkerService };
