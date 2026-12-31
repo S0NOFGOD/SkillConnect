@@ -3,7 +3,7 @@
 const Worker = require("../models/worker");
 const { authenticateWorker } = require("./worker-authentication");
 
-/* ACCESS TOKEN AUTHENTICATION */
+/* AUTHENTICATION */
 const authenticateRequest = (req, res) => {
     const auth = authenticateWorker(req);
 
@@ -12,24 +12,41 @@ const authenticateRequest = (req, res) => {
             success: false,
             message: auth.message || "Authentication required."
         });
-
         return null;
     }
 
     return auth.userId;
 };
 
+/* UPDATE WORKER LOCATION */
+async function updateWorkerLocation(workerId, req) {
+    const latitude = Number(req.get("X-User-Latitude"));
+    const longitude = Number(req.get("X-User-Longitude"));
+
+    if (
+        req.get("X-User-Latitude") == null ||
+        req.get("X-User-Longitude") == null ||
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        latitude < -90 || latitude > 90 ||
+        longitude < -180 || longitude > 180
+    ) {
+        return;
+    }
+
+    await Worker.updateOne(
+        { _id: workerId },
+        { $set: { latitude, longitude } }
+    );
+}
+
 /* GET WORKER SERVICES */
 const getWorkerServices = async (req, res) => {
     try {
-        // Authenticate the access-token credential.
         const workerId = authenticateRequest(req, res);
-
         if (!workerId) return;
 
-        // Retrieve the worker's services.
-        const worker = await Worker.findById(workerId)
-            .select("services");
+        const worker = await Worker.findById(workerId).select("services");
 
         if (!worker) {
             return res.status(404).json({
@@ -38,7 +55,9 @@ const getWorkerServices = async (req, res) => {
             });
         }
 
-        // Retrieve only the required service information.
+        // Update location only when valid coordinates were provided.
+        await updateWorkerLocation(workerId, req);
+
         const services = (worker.services || []).map(service => ({
             id: service.id,
             skill: service.skill,
@@ -46,25 +65,19 @@ const getWorkerServices = async (req, res) => {
             adminApproval: service.adminApproval
         }));
 
-        // Most recent service date first.
         services.sort((a, b) => {
             const aTime = new Date(a.date).getTime();
             const bTime = new Date(b.date).getTime();
-
-            const aValid = Number.isFinite(aTime) ? aTime : 0;
-            const bValid = Number.isFinite(bTime) ? bTime : 0;
-
-            return bValid - aValid;
+            return (Number.isFinite(bTime) ? bTime : 0) -
+                (Number.isFinite(aTime) ? aTime : 0);
         });
 
         return res.status(200).json({
             success: true,
             services: services.length ? services : null
         });
-
     } catch (error) {
         console.error("Get worker services error:", error);
-
         return res.status(500).json({
             success: false,
             message: "Unable to load your services."
@@ -72,6 +85,4 @@ const getWorkerServices = async (req, res) => {
     }
 };
 
-module.exports = {
-    getWorkerServices
-};
+module.exports = { getWorkerServices };
