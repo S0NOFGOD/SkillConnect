@@ -48,7 +48,7 @@ function populateSkills() {
 
 function goToServices() {
     sessionStorage.removeItem("serviceId");
-    location.href = "../worker-services/index.html";
+    window.location.assign("../worker-services/index.html");
 }
 
 function goToDashboard() {
