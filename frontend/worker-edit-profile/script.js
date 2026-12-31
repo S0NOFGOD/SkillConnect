@@ -2,7 +2,6 @@
 
 /* 1. ELEMENTS */
 const $=id=>document.getElementById(id);
-
 const editProfilePage=$("editProfilePage"),connectionStatus=$("connectionStatus"),profileContent=$("profileContent"),profileForm=$("profileForm");
 const profilePhotoInput=$("profilePhotoInput"),formProfilePhoto=$("formProfilePhoto"),formProfilePhotoPlaceholder=$("formProfilePhotoPlaceholder");
 const sidebarProfilePhoto=$("sidebarProfilePhoto"),sidebarProfilePhotoPlaceholder=$("sidebarProfilePhotoPlaceholder"),photoFileName=$("photoFileName");
@@ -11,7 +10,6 @@ const getLocationBtn=$("getLocationBtn"),locationStatus=$("locationStatus");
 const updateProfileBtn=$("updateProfileBtn"),buttonText=updateProfileBtn.querySelector(".button-text"),cancelBtn=$("cancelBtn");
 const dashboardBtn=$("dashboardBtn"),viewServicesBtn=$("viewServicesBtn"),editProfileBtn=$("editProfileBtn"),logoutBtn=$("logoutBtn");
 const menuBtn=$("menuBtn"),closeMenuBtn=$("closeMenuBtn"),sidebar=$("sidebar"),overlay=$("overlay");
-
 const notificationOverlay=$("notificationOverlay"),notificationCard=$("notificationCard"),notificationIcon=$("notificationIcon");
 const notificationTitle=$("notificationTitle"),notificationText=$("notificationText"),notificationButton=$("notificationButton");
 const notificationCancelButton=$("notificationCancelButton"),notificationNoButton=$("notificationNoButton");
@@ -20,7 +18,7 @@ const notificationCancelButton=$("notificationCancelButton"),notificationNoButto
 const PROFILE_ENDPOINT="/api/worker/edit-profile",LOGOUT_ENDPOINT="/api/auth/logout";
 
 /* 3. STATE */
-let currentWorker=null,modalCloseAction=null,isUpdatingProfile=false,isLoggingOut=false,isGettingLocation=false;
+let currentWorker=null,modalContinueAction=null,isUpdatingProfile=false,isLoggingOut=false,isGettingLocation=false;
 
 /* 4. LOADING STATES */
 function setPageLoading(loading){
@@ -28,26 +26,22 @@ function setPageLoading(loading){
     connectionStatus.hidden=!loading;
     profileContent.hidden=loading;
 }
-
 function setUpdateLoading(loading){
     updateProfileBtn.disabled=cancelBtn.disabled=loading;
     buttonText.textContent=loading?"Updating...":"Update Profile";
 }
-
 function setLocationLoading(loading){
     getLocationBtn.disabled=loading;
     getLocationBtn.textContent=loading?"Getting...":"Get My Location";
 }
 
-/* 5. NOTIFICATION MODAL */
-function showModal({
-    type="success",title="Notification",message="",icon="✓",onClose=null,buttonText:label="Continue"
-}={}){
+/* 5. NOTIFICATION MODALS */
+function showModal({type="success",title="Notification",message="",icon="✓",onClose=null,buttonText:label="Continue"}={}){
     notificationCard.className=`notification-card ${type}`;
     notificationIcon.textContent=icon;
     notificationTitle.textContent=title;
     notificationText.textContent=message;
-    modalCloseAction=onClose;
+    modalContinueAction=onClose;
 
     notificationButton.textContent=label;
     notificationButton.disabled=false;
@@ -57,8 +51,18 @@ function showModal({
     notificationCancelButton.hidden=false;
     notificationCancelButton.disabled=false;
 
-    notificationButton.onclick=()=>{if(!notificationButton.disabled)closeModal();};
-    notificationCancelButton.onclick=()=>{if(!notificationCancelButton.disabled)closeModal();};
+    // Only the main button executes the designated action or redirect.
+    notificationButton.onclick=()=>{
+        if(notificationButton.disabled)return;
+        const action=modalContinueAction;
+        hideModal();
+        if(typeof action==="function")action();
+    };
+
+    // X only closes the modal.
+    notificationCancelButton.onclick=()=>{
+        if(!notificationCancelButton.disabled)hideModal();
+    };
     notificationNoButton.onclick=null;
 
     notificationOverlay.hidden=false;
@@ -70,7 +74,7 @@ function showConfirmationModal({title,message,icon="?",onConfirm}){
     notificationIcon.textContent=icon;
     notificationTitle.textContent=title;
     notificationText.textContent=message;
-    modalCloseAction=null;
+    modalContinueAction=null;
 
     notificationButton.textContent="Yes";
     notificationButton.disabled=false;
@@ -78,16 +82,18 @@ function showConfirmationModal({title,message,icon="?",onConfirm}){
     notificationNoButton.textContent="No";
     notificationNoButton.hidden=false;
     notificationNoButton.disabled=false;
-    notificationCancelButton.hidden=true;
+    notificationCancelButton.hidden=false;
+    notificationCancelButton.disabled=false;
 
     notificationButton.onclick=async()=>{
         if(notificationButton.disabled)return;
-        notificationButton.disabled=notificationNoButton.disabled=true;
+        notificationButton.disabled=notificationNoButton.disabled=notificationCancelButton.disabled=true;
         notificationButton.textContent="Logging Out...";
         await onConfirm();
     };
 
     notificationNoButton.onclick=()=>{if(!isLoggingOut)hideModal();};
+    notificationCancelButton.onclick=()=>{if(!isLoggingOut)hideModal();};
 
     notificationOverlay.hidden=false;
     notificationButton.focus();
@@ -95,7 +101,7 @@ function showConfirmationModal({title,message,icon="?",onConfirm}){
 
 function hideModal(){
     notificationOverlay.hidden=true;
-    modalCloseAction=null;
+    modalContinueAction=null;
     notificationButton.onclick=notificationNoButton.onclick=notificationCancelButton.onclick=null;
 
     notificationButton.textContent="Continue";
@@ -108,37 +114,26 @@ function hideModal(){
     notificationCancelButton.hidden=false;
 }
 
-function closeModal(){
-    const action=modalCloseAction;
-    hideModal();
-    if(typeof action==="function")action();
-}
-
 /* 6. AUTHENTICATION */
 function redirectToAuthentication(){
     window.location.href="../worker-authentication/index.html";
 }
-
 function redirectToDashboard(){
     window.location.href="../worker-dashboard/index.html";
 }
-
 function showAuthenticationError(message="Your login session has expired. Please log in again."){
     showModal({type:"error",title:"Authentication Required",message,icon:"!",onClose:redirectToAuthentication});
 }
-
 function showProfileVerificationError(message="Your profile verification has expired or is not active. Please verify your profile before updating your profile."){
     showModal({
         type:"error",
         title:"Profile Verification Required",
         message,
         icon:"!",
+        buttonText:"Go To Dashboard",
         onClose:redirectToDashboard
     });
-
-    notificationCancelButton.hidden=true;
 }
-
 function handleUnauthorized(){
     setPageLoading(false);
     setUpdateLoading(false);
@@ -147,10 +142,8 @@ function handleUnauthorized(){
 
 /* 7. BACKEND RESPONSE */
 async function getResponseData(response){
-    try{return await response.json();}
-    catch{return {};}
+    try{return await response.json();}catch{return {};}
 }
-
 function getBackendMessage(data,fallback){
     return data.message||data.error||fallback;
 }
@@ -162,7 +155,6 @@ function normalizePhone(phone){
     else if(value.startsWith("234"))value="0"+value.slice(3);
     return value;
 }
-
 function isValidPhone(phone){
     return /^0[789]\d{9}$/.test(phone);
 }
@@ -174,7 +166,6 @@ function normalizeNamePart(name){
         return part.charAt(0).toUpperCase()+part.slice(1);
     }).join("");
 }
-
 function normalizeFullName(value){
     const parts=String(value||"").trim().replace(/\s+/g," ").split(" ");
     const pattern=/^[A-Za-zÀ-ÿ]+(?:[-'][A-Za-zÀ-ÿ]+)*$/;
@@ -189,21 +180,17 @@ function validatePhoto(file){
     if(file.size>10*1024*1024)return "Profile photo must not exceed 10 MB.";
     return null;
 }
-
 function setPhoto(image,placeholder,url){
     if(!image)return;
-
     image.onerror=()=>{
         image.removeAttribute("src");
         image.hidden=true;
         if(placeholder)placeholder.hidden=false;
     };
-
     image.onload=()=>{
         image.hidden=false;
         if(placeholder)placeholder.hidden=true;
     };
-
     if(url){
         image.hidden=false;
         image.src=url;
@@ -214,7 +201,6 @@ function setPhoto(image,placeholder,url){
         if(placeholder)placeholder.hidden=false;
     }
 }
-
 function displayProfilePhoto(photoUrl){
     setPhoto(formProfilePhoto,formProfilePhotoPlaceholder,photoUrl);
     setPhoto(sidebarProfilePhoto,sidebarProfilePhotoPlaceholder,photoUrl);
@@ -229,7 +215,6 @@ function displayWorkerData(worker){
     longitudeInput.value=worker.longitude??"";
     displayProfilePhoto(worker.profilePhoto);
 }
-
 function extractWorkerData(data){
     return data.worker||data.data||null;
 }
@@ -237,59 +222,38 @@ function extractWorkerData(data){
 /* 12. LOAD PROFILE */
 async function loadProfile(){
     setPageLoading(true);
-
     try{
         const response=await API_REQUEST(PROFILE_ENDPOINT,{method:"GET"});
-
-        if(response.status===401){
-            handleUnauthorized();
-            return;
-        }
-
+        if(response.status===401){handleUnauthorized();return;}
         const data=await getResponseData(response);
 
         if(!response.ok){
             setPageLoading(false);
-            showModal({
-                type:"error",title:"Unable to Load Profile",
-                message:getBackendMessage(data,"We could not load your profile. Please try again."),icon:"!"
-            });
+            showModal({type:"error",title:"Unable to Load Profile",message:getBackendMessage(data,"We could not load your profile. Please try again."),icon:"!"});
             return;
         }
 
         const worker=extractWorkerData(data);
-
         if(!worker){
             setPageLoading(false);
-            showModal({
-                type:"error",title:"Profile Error",
-                message:"Worker profile data was not returned by the server.",icon:"!"
-            });
+            showModal({type:"error",title:"Profile Error",message:"Worker profile data was not returned by the server.",icon:"!"});
             return;
         }
 
         displayWorkerData(worker);
         setPageLoading(false);
-
     }catch(error){
         console.error("Load profile error:",error);
         setPageLoading(false);
-        showModal({
-            type:"error",title:"Connection Error",
-            message:"Unable to connect to the server. Please try again.",icon:"!"
-        });
+        showModal({type:"error",title:"Connection Error",message:"Unable to connect to the server. Please try again.",icon:"!"});
     }
 }
 
 /* 13. GET MY LOCATION */
 function getMyLocation(){
     if(isGettingLocation)return;
-
     if(!navigator.geolocation){
-        showModal({
-            type:"error",title:"Location Unavailable",
-            message:"Your browser does not support location services.",icon:"!"
-        });
+        showModal({type:"error",title:"Location Unavailable",message:"Your browser does not support location services.",icon:"!"});
         return;
     }
 
@@ -297,33 +261,23 @@ function getMyLocation(){
     setLocationLoading(true);
     locationStatus.textContent="";
 
-    navigator.geolocation.getCurrentPosition(
-        position=>{
-            latitudeInput.value=position.coords.latitude;
-            longitudeInput.value=position.coords.longitude;
-            locationStatus.textContent="Location retrieved successfully.";
-            isGettingLocation=false;
-            setLocationLoading(false);
-        },
-        error=>{
-            isGettingLocation=false;
-            setLocationLoading(false);
-
-            const messages={
-                1:"Location permission was denied. Please allow location access.",
-                2:"Your location is currently unavailable. Please try again.",
-                3:"Location request timed out. Please try again."
-            };
-
-            showModal({
-                type:"error",title:"Unable to Get Location",
-                message:messages[error.code]||"Unable to retrieve your location.",icon:"!"
-            });
-        },
-        {enableHighAccuracy:true,timeout:15000,maximumAge:0}
-    );
+    navigator.geolocation.getCurrentPosition(position=>{
+        latitudeInput.value=position.coords.latitude;
+        longitudeInput.value=position.coords.longitude;
+        locationStatus.textContent="Location retrieved successfully.";
+        isGettingLocation=false;
+        setLocationLoading(false);
+    },error=>{
+        isGettingLocation=false;
+        setLocationLoading(false);
+        const messages={
+            1:"Location permission was denied. Please allow location access.",
+            2:"Your location is currently unavailable. Please try again.",
+            3:"Location request timed out. Please try again."
+        };
+        showModal({type:"error",title:"Unable to Get Location",message:messages[error.code]||"Unable to retrieve your location.",icon:"!"});
+    },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 }
-
 getLocationBtn.addEventListener("click",getMyLocation);
 
 /* 14. FRONTEND VALIDATION */
@@ -338,38 +292,24 @@ function validateProfile(){
         showModal({type:"error",title:"Invalid Photo",message:photoError,icon:"!"});
         return null;
     }
-
     if(!fullName){
-        showModal({
-            type:"error",title:"Invalid Full Name",
-            message:"Please enter exactly two names with a space between them, for example: Destiny Okpone.",icon:"!"
-        });
+        showModal({type:"error",title:"Invalid Full Name",message:"Please enter exactly two names with a space between them, for example: Destiny Okpone.",icon:"!"});
         return null;
     }
-
     if(!phone){
         showModal({type:"error",title:"Phone Number Required",message:"Please enter your phone number.",icon:"!"});
         return null;
     }
-
     if(!isValidPhone(phone)){
         showModal({type:"error",title:"Invalid Phone Number",message:"Please enter a valid Nigerian phone number.",icon:"!"});
         return null;
     }
-
     if(!latitudeInput.value.trim()||!Number.isFinite(latitude)||latitude<-90||latitude>90){
-        showModal({
-            type:"error",title:"Invalid Latitude",
-            message:"Please use Get My Location to retrieve a valid latitude.",icon:"!"
-        });
+        showModal({type:"error",title:"Invalid Latitude",message:"Please use Get My Location to retrieve a valid latitude.",icon:"!"});
         return null;
     }
-
     if(!longitudeInput.value.trim()||!Number.isFinite(longitude)||longitude<-180||longitude>180){
-        showModal({
-            type:"error",title:"Invalid Longitude",
-            message:"Please use Get My Location to retrieve a valid longitude.",icon:"!"
-        });
+        showModal({type:"error",title:"Invalid Longitude",message:"Please use Get My Location to retrieve a valid longitude.",icon:"!"});
         return null;
     }
 
@@ -380,7 +320,6 @@ function validateProfile(){
 /* 15. UPDATE PROFILE */
 async function updateProfile(){
     if(isUpdatingProfile)return;
-
     const validated=validateProfile();
     if(!validated)return;
 
@@ -406,42 +345,29 @@ async function updateProfile(){
             handleUnauthorized();
             return;
         }
-
         if(response.status===403){
-            showProfileVerificationError(
-                getBackendMessage(
-                    data,
-                    "Your profile verification has expired or is not active. Please verify your profile before updating your profile."
-                )
-            );
+            showProfileVerificationError(getBackendMessage(data,"Your profile verification has expired or is not active. Please verify your profile before updating your profile."));
             return;
         }
-
         if(!response.ok){
-            showModal({
-                type:"error",title:"Update Failed",
-                message:getBackendMessage(data,"Your profile could not be updated."),icon:"!"
-            });
+            showModal({type:"error",title:"Update Failed",message:getBackendMessage(data,"Your profile could not be updated."),icon:"!"});
             return;
         }
 
         if(data.worker)displayWorkerData(data.worker);
-
         profilePhotoInput.value="";
         photoFileName.textContent="No new photo selected";
 
         showModal({
-            type:"success",title:"Profile Updated",
+            type:"success",
+            title:"Profile Updated",
             message:data.message||"Your profile has been updated successfully.",
-            icon:"✓",onClose:()=>window.location.reload()
+            icon:"✓",
+            onClose:()=>window.location.reload()
         });
-
     }catch(error){
         console.error("Update profile error:",error);
-        showModal({
-            type:"error",title:"Connection Error",
-            message:"Unable to update your profile. Please try again.",icon:"!"
-        });
+        showModal({type:"error",title:"Connection Error",message:"Unable to update your profile. Please try again.",icon:"!"});
     }finally{
         isUpdatingProfile=false;
         setUpdateLoading(false);
@@ -451,14 +377,12 @@ async function updateProfile(){
 /* 16. PHOTO PREVIEW */
 profilePhotoInput.addEventListener("change",()=>{
     const file=profilePhotoInput.files[0];
-
     if(!file){
         photoFileName.textContent="No new photo selected";
         return;
     }
 
     const error=validatePhoto(file);
-
     if(error){
         profilePhotoInput.value="";
         photoFileName.textContent="No new photo selected";
@@ -488,13 +412,11 @@ function openMobileMenu(){
     overlay.classList.add("active");
     menuBtn.setAttribute("aria-expanded","true");
 }
-
 function closeMobileMenu(){
     sidebar.classList.remove("active");
     overlay.classList.remove("active");
     menuBtn.setAttribute("aria-expanded","false");
 }
-
 menuBtn.addEventListener("click",openMobileMenu);
 closeMenuBtn.addEventListener("click",closeMobileMenu);
 overlay.addEventListener("click",closeMobileMenu);
@@ -502,14 +424,11 @@ overlay.addEventListener("click",closeMobileMenu);
 /* 20. LOGOUT */
 logoutBtn.addEventListener("click",()=>{
     if(isLoggingOut)return;
-    showConfirmationModal({
-        title:"Logout",message:"Are you sure you want to log out?",icon:"?",onConfirm:logoutUser
-    });
+    showConfirmationModal({title:"Logout",message:"Are you sure you want to log out?",icon:"?",onConfirm:logoutUser});
 });
 
 async function logoutUser(){
     if(isLoggingOut)return;
-
     isLoggingOut=true;
     logoutBtn.disabled=true;
     logoutBtn.classList.add("is-loading");
@@ -523,25 +442,17 @@ async function logoutUser(){
             handleUnauthorized();
             return;
         }
-
         if(!response.ok){
             hideModal();
-            showModal({
-                type:"error",title:"Logout Failed",
-                message:getBackendMessage(data,"Unable to log out. Please try again."),icon:"!"
-            });
+            showModal({type:"error",title:"Logout Failed",message:getBackendMessage(data,"Unable to log out. Please try again."),icon:"!"});
             return;
         }
 
         window.location.href="../worker-authentication/index.html";
-
     }catch(error){
         console.error("Logout error:",error);
         hideModal();
-        showModal({
-            type:"error",title:"Connection Error",
-            message:"Unable to connect to the server. Please try again.",icon:"!"
-        });
+        showModal({type:"error",title:"Connection Error",message:"Unable to connect to the server. Please try again.",icon:"!"});
     }finally{
         isLoggingOut=false;
         logoutBtn.disabled=false;
