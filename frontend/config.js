@@ -5,7 +5,7 @@
 // ==========================
 
 const DEVELOPMENT_API_URL = "http://localhost:5000";
-const PRODUCTION_API_URL = "https://skillconnect-qjhr.onrender.com";
+const PRODUCTION_API_URL = "https://api.skillconnect.cc";
 
 const REFRESH_TOKEN_ENDPOINT = "/api/auth/refresh";
 
@@ -142,7 +142,7 @@ console.warn("SkillConnect authentication session expired.");
 // ==========================
 
 console.log(
-`SkillConnect API environment: ${ isDevelopment ? "DEVELOPMENT" : "PRODUCTION" }`
+`SkillConnect API environment: ${isDevelopment ? "DEVELOPMENT" : "PRODUCTION"}`
 );
 
 console.log(`SkillConnect API URL: ${API_URL}`);
