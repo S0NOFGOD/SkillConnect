@@ -16,10 +16,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const profilePhotoPlaceholder = $("profilePhotoPlaceholder");
     const fullName = $("fullName");
     const phoneNumber = $("phoneNumber");
-    const country = $("country");
-    const state = $("state");
-    const city = $("city");
-    const lga = $("lga");
+    const latitude = $("latitude");
+    const longitude = $("longitude");
 
     const notificationOverlay = $("notificationOverlay");
     const notificationCard = $("notificationCard");
@@ -95,9 +93,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function setLoading(button, loading, text = "Please wait...") {
         if (loading) {
-            if (!button.dataset.originalText) {
-                button.dataset.originalText = button.textContent;
-            }
+            if (!button.dataset.originalText) button.dataset.originalText = button.textContent;
             button.textContent = text;
             button.disabled = true;
             button.classList.add("is-loading");
@@ -142,12 +138,16 @@ document.addEventListener("DOMContentLoaded", () => {
         clientFirstName.textContent = getFirstName(name);
         fullName.textContent = name || "—";
         phoneNumber.textContent = client.phone || "—";
-        country.textContent = client.country || "—";
-        state.textContent = client.state || "—";
-        city.textContent = client.city || "—";
-        lga.textContent = client.lga || "—";
+        latitude.textContent = formatCoordinate(client.latitude);
+        longitude.textContent = formatCoordinate(client.longitude);
 
         displayProfilePhoto(client.profilePhoto);
+    }
+
+    function formatCoordinate(value) {
+        if (value === null || value === undefined || value === "") return "—";
+        const coordinate = Number(value);
+        return Number.isFinite(coordinate) ? String(coordinate) : "—";
     }
 
     function displayProfilePhoto(photoUrl) {
@@ -180,8 +180,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const response = await API_REQUEST("/api/client-dashboard");
 
             if (response.ok) {
-                const data = await response.json();
-                setDashboardData(data);
+                setDashboardData(await response.json());
                 return;
             }
 
@@ -191,9 +190,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     "Session Expired",
                     "Your session has expired. Please log in again.",
                     "Continue",
-                    () => {
-                        window.location.href = "../client-authentication/index.html";
-                    }
+                    () => { window.location.href = "../client-authentication/index.html"; }
                 );
                 return;
             }
@@ -243,9 +240,7 @@ document.addEventListener("DOMContentLoaded", () => {
         setLoading(notificationButton, true, "Logging out...");
 
         try {
-            const response = await API_REQUEST("/api/auth/logout", {
-                method: "POST"
-            });
+            const response = await API_REQUEST("/api/auth/logout", { method: "POST" });
 
             if (response.ok) {
                 window.location.href = "../client-authentication/index.html";
@@ -279,9 +274,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "Session Expired",
             "Your authentication session has expired. Please log in again.",
             "Continue",
-            () => {
-                window.location.href = "../client-authentication/index.html";
-            }
+            () => { window.location.href = "../client-authentication/index.html"; }
         );
     });
 

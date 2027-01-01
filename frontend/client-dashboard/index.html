@@ -15,14 +15,13 @@
 
     <header class="topbar">
         <div class="topbar-inner">
-            <a href="index.html" class="logo">SkillConnect</a>
+            <a href="index.html" class="logo">SKILLCONNECT</a>
             <button type="button" id="menuBtn" class="menu-btn" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
         </div>
     </header>
 
-    <!-- Sidebar -->
     <aside id="sidebar" class="sidebar" aria-label="Client dashboard navigation">
         <div class="sidebar-header">
             <button type="button" id="closeMenuBtn" class="close-menu-btn" aria-label="Close navigation menu">×</button>
@@ -37,23 +36,19 @@
 
         <nav class="sidebar-nav">
             <a href="index.html" class="nav-link active" aria-current="page">
-                <span class="nav-icon" aria-hidden="true">🏠</span>
-                <span>Dashboard</span>
+                <span class="nav-icon" aria-hidden="true">🏠</span><span>Dashboard</span>
             </a>
             <button type="button" id="findWorkersBtn" class="nav-link">
-                <span class="nav-icon" aria-hidden="true">🔎</span>
-                <span>Find Workers</span>
+                <span class="nav-icon" aria-hidden="true">🔎</span><span>Find Workers</span>
             </button>
             <button type="button" id="editProfileBtn" class="nav-link">
-                <span class="nav-icon" aria-hidden="true">✏️</span>
-                <span>Edit Profile</span>
+                <span class="nav-icon" aria-hidden="true">✏️</span><span>Edit Profile</span>
             </button>
         </nav>
 
         <div class="sidebar-footer">
             <button type="button" id="logoutBtn" class="nav-link logout-link">
-                <span class="nav-icon" aria-hidden="true">↪</span>
-                <span>Logout</span>
+                <span class="nav-icon" aria-hidden="true">↪</span><span>Logout</span>
             </button>
         </div>
     </aside>
@@ -86,26 +81,17 @@
             <div class="section-heading"><h2>Location</h2></div>
             <div class="information-grid">
                 <div class="information-card">
-                    <span class="information-label">Country</span>
-                    <strong id="country">—</strong>
+                    <span class="information-label">Latitude</span>
+                    <strong id="latitude">—</strong>
                 </div>
                 <div class="information-card">
-                    <span class="information-label">State</span>
-                    <strong id="state">—</strong>
-                </div>
-                <div class="information-card">
-                    <span class="information-label">City</span>
-                    <strong id="city">—</strong>
-                </div>
-                <div class="information-card">
-                    <span class="information-label">LGA</span>
-                    <strong id="lga">—</strong>
+                    <span class="information-label">Longitude</span>
+                    <strong id="longitude">—</strong>
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- Notification modal -->
     <div id="notificationOverlay" class="notification-modal" role="dialog" aria-modal="true" aria-labelledby="notificationTitle" aria-describedby="notificationText" hidden>
         <div id="notificationCard" class="notification-card">
             <div id="notificationIcon" class="notification-icon" aria-hidden="true">✓</div>
